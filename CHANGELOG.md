@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## Unreleased
 
+## 0.0.1 - 2026-12-18
+
+First npm release of the pre-alpha prototype, for Bun (TypeScript sources). No CLI or forge adapters yet.
+
 ### Added
 
 - Prototype core: head reconciler, evidence rule, hidden finding marker, engine runner with empty environment and timeout.

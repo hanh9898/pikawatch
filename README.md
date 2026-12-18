@@ -27,6 +27,8 @@ docs/        strategy and the Pi audit report
 
 ## Try it
 
+Library entry points (`pikawatch/core/reconcile.ts`, `pikawatch/ext/*.ts`, ...) ship as TypeScript for Bun: `bun add pikawatch`.
+
 Requires [Bun](https://bun.sh) 1.4 or later.
 
 ```sh
