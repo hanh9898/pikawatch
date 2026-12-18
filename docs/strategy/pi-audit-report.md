@@ -2,7 +2,7 @@
 
 *Báo cáo giữ cách gọi mốc cũ (1.0 / 2.0 / 3.0) tại ngày ghi. `macro.md` hiện dùng 0.1 / 0.2 / 0.3.*
 
-> **Số đo lịch sử.** Mọi con số dưới đây đo trên prototype 0.0.1, đã bị xóa khỏi working tree ngày 18/12/2026 (tag `prototype-0.0.1`). `bun run experiments` và `out/results.json` không còn trong repo, nên số liệu không tái lập được tại đây.
+> **Số đo lịch sử.** Mọi con số dưới đây đo trên prototype 0.0.1, đã bị xóa khỏi working tree ngày 18/12/2026 (commit `f7b9289`). `bun run experiments` và `out/results.json` không còn trong repo, nên số liệu không tái lập được tại đây.
 
 Nguồn Pi: `earendil-works/pi` (trước đây `badlogic/pi-mono`) tại commit [`9943277c`](https://github.com/earendil-works/pi/commit/9943277c50c5f3f3a55b566b37b44009e2f0f3ab) (18/12/2026). Prototype: chính repo này (trước khi đổi tên là `rb`; lịch sử thử nghiệm 5 commit không đưa vào). Số liệu thô: `out/results.json`, sinh bằng `bun run experiments`.
 

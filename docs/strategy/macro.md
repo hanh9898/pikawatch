@@ -1,6 +1,6 @@
 # Product Strategy & Product Doctrine (Tầng Macro, bản theo tinh thần Pi)
 
-> **Tài liệu thiết kế.** Repo này chỉ còn tài liệu. Prototype 0.0.1 đã bị xóa khỏi working tree ngày 18/12/2026 và còn trong git history ở tag `prototype-0.0.1`. Các mốc 0.1, 0.2, 0.3 là đích, không phải trạng thái hiện tại.
+> **Tài liệu thiết kế.** Repo này chỉ còn tài liệu. Prototype 0.0.1 đã bị xóa khỏi working tree ngày 18/12/2026 và còn trong git history ở commit `f7b9289`. Các mốc 0.1, 0.2, 0.3 là đích, không phải trạng thái hiện tại.
 
 Ghi chú phiên bản (18/12/2026):
 - Bản này là bản mục tiêu, viết theo tinh thần Pi: thước đo trích nguồn, phép thử xóa, và chỉ ghi đích đến cùng luật, không mô tả trạng thái hiện tại. Số đo của prototype để ở [`pi-audit-report.md`](pi-audit-report.md). Bản trước nằm ngoài repo.

@@ -4,7 +4,7 @@ Guidance for agents editing this repository. When pikawatch reviews its own pull
 
 ## What this repository is
 
-Documentation only. The 0.0.1 prototype code was removed on 2026-12-18 and stays in git history under the tag `prototype-0.0.1`. Do not add code here.
+Documentation only. The 0.0.1 prototype code was removed on 2026-12-18 and stays in git history at commit `f7b9289`. Do not add code here.
 
 ## Rules
 

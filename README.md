@@ -2,7 +2,7 @@
 
 A self-hosted merge request review runtime. A pika gathers hay before winter; pikawatch gathers evidence before it says anything.
 
-> **Status: design only.** This repository holds the design of pikawatch. The 0.0.1 prototype code was removed on 2026-12-18 and stays in git history under the tag `prototype-0.0.1`. Nothing here runs.
+> **Status: design only.** This repository holds the design of pikawatch. The 0.0.1 prototype code was removed on 2026-12-18 and stays in git history at commit `f7b9289`. Nothing here runs.
 
 ## What it is
 
