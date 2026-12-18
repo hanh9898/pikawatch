@@ -1,10 +1,10 @@
 # Contributing
 
-pikawatch is a pre-alpha, single-maintainer project. Issues are welcome; please open one before a large pull request.
+pikawatch is pre-alpha and documentation-only. Issues and documentation fixes are welcome; open an issue before a large rewrite.
 
-1. Read [AGENTS.md](AGENTS.md): it holds the commands and the layer rules that apply to humans too.
-2. `bun install && bun run check` must pass.
-3. Changes to `core/` need a measurement and an ADR (see AGENTS.md).
+1. Read [AGENTS.md](AGENTS.md): the doc rules apply to humans too.
+2. Check that relative links resolve.
+3. ADRs are append-only. A changed decision needs a new ADR that points at the old one.
 4. Add a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) for user-visible changes.
 
 By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).

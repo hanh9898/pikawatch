@@ -2,6 +2,7 @@
 
 ## Checks
 
-- [ ] `bun run check` passes
-- [ ] `core/` unchanged, or the change has a measurement and an ADR
+- [ ] Relative links resolve
+- [ ] No removed code is described as present
+- [ ] ADRs untouched, or a new ADR points at the old one
 - [ ] `CHANGELOG.md` updated for user-visible changes

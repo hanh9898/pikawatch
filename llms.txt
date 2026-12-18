@@ -1,17 +1,16 @@
 # pikawatch
 
-> Self-hosted merge request review runtime. A small reconciler posts evidence-gated findings from swappable, token-free engines; everything else is an extension.
+> Self-hosted merge request review runtime, design only. A small reconciler posts evidence-gated findings from swappable, token-free engines; everything else is an extension.
 
-Status: pre-alpha prototype; no CLI or forge adapters yet.
+Status: design only. The 0.0.1 prototype code was removed on 2026-12-18 and stays in git history under the tag `prototype-0.0.1`.
 
 ## Docs
 
-- [README](https://github.com/hanh9898/pikawatch/blob/main/README.md): what it is and how to run the prototype
-- [AGENTS.md](https://github.com/hanh9898/pikawatch/blob/main/AGENTS.md): commands and layer rules for agents editing this repo
-- [Strategy](https://github.com/hanh9898/pikawatch/blob/main/docs/strategy/macro.md): doctrine, trade-offs, ADRs, object model (Vietnamese)
-- [Pi audit report](https://github.com/hanh9898/pikawatch/blob/main/docs/strategy/pi-audit-report.md): measurements behind the core (Vietnamese)
-
-## Code
-
-- [core/types.ts](https://github.com/hanh9898/pikawatch/blob/main/core/types.ts): Finding, Job, forge and hook contracts
-- [core/reconcile.ts](https://github.com/hanh9898/pikawatch/blob/main/core/reconcile.ts): the reconcile loop
+- [README](https://github.com/hanh9898/pikawatch/blob/main/README.md): what pikawatch is
+- [AGENTS.md](https://github.com/hanh9898/pikawatch/blob/main/AGENTS.md): doc rules for agents editing this repo
+- [Index](https://github.com/hanh9898/pikawatch/blob/main/docs/index.md): every document, one line each
+- [Strategy](https://github.com/hanh9898/pikawatch/blob/main/docs/strategy/macro.md): positioning, doctrine, architecture, milestones (Vietnamese)
+- [Spec](https://github.com/hanh9898/pikawatch/blob/main/docs/strategy/micro.md): contracts, marker, run modes, settings, eval (Vietnamese)
+- [ADR index](https://github.com/hanh9898/pikawatch/blob/main/docs/adr/README.md): decisions that diverge from Pi (Vietnamese)
+- [Model](https://github.com/hanh9898/pikawatch/blob/main/docs/reference/model.md): object model and target layout (Vietnamese)
+- [Pi audit report](https://github.com/hanh9898/pikawatch/blob/main/docs/strategy/pi-audit-report.md): the yardstick and the measurements (Vietnamese)

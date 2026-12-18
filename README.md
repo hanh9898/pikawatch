@@ -2,7 +2,7 @@
 
 A self-hosted merge request review runtime. A pika gathers hay before winter; pikawatch gathers evidence before it says anything.
 
-> **Status: pre-alpha prototype.** The core and its invariants are measured on fake engines and a fake forge. There is no CLI, no GitLab or GitHub adapter and no release yet. See the [roadmap in the strategy document](docs/strategy/macro.md).
+> **Status: design only.** This repository holds the design of pikawatch. The 0.0.1 prototype code was removed on 2026-12-18 and stays in git history under the tag `prototype-0.0.1`. Nothing here runs.
 
 ## What it is
 
@@ -14,36 +14,27 @@ A self-hosted merge request review runtime. A pika gathers hay before winter; pi
 
 Inspired by [Pi](https://github.com/earendil-works/pi) (small core, extensions over features) and by hosted review bots such as CodeRabbit.
 
+## Documents
+
+| File | Content |
+|---|---|
+| [docs/strategy/macro.md](docs/strategy/macro.md) | Positioning, doctrine, architecture, milestones, verification (Vietnamese) |
+| [docs/strategy/micro.md](docs/strategy/micro.md) | Spec for 0.1: contracts, marker, run modes, settings, eval, release (Vietnamese) |
+| [docs/strategy/glossary.md](docs/strategy/glossary.md) | Terms and sources (Vietnamese) |
+| [docs/strategy/pi-audit-report.md](docs/strategy/pi-audit-report.md) | The Pi yardstick and the measurements taken on the prototype (Vietnamese) |
+| [docs/adr/README.md](docs/adr/README.md) | Ten decisions that diverge from Pi (Vietnamese) |
+| [docs/reference/model.md](docs/reference/model.md) | Object model and target repository layout (Vietnamese) |
+| [docs/index.md](docs/index.md) | Documentation index |
+
 ## Layout
 
 ```
-core/        reconcile, evidence rule, finding key, engine runner, types
-ext/         built-in extensions (verify, dedupe, cap, identity, gate)
-box/         outer-process wrappers (circuit breaker)
-adapters/    forge and engine adapters (fakes for now)
-test/        property tests, replay experiments, recorded fixtures
-docs/        strategy and the Pi audit report
+docs/
+├─ index.md
+├─ strategy/    macro, micro, glossary, pi-audit-report
+├─ adr/         0001-0010 and the index
+└─ reference/   model
 ```
-
-## Try it
-
-Library entry points (`pikawatch/core/reconcile.ts`, `pikawatch/ext/*.ts`, ...) ship as TypeScript for Bun: `bun add pikawatch`.
-
-Requires [Bun](https://bun.sh) 1.4 or later.
-
-```sh
-bun install
-bun run check              # typecheck + property tests
-bun run replay:ephemeral   # CI runner without cache: dismissed comments are not reposted
-bun run experiments        # replay a real 10-push PR, injection, hostile engine, breaker, timeout (macOS sandbox for one case)
-```
-
-Experiment results are written to `out/results.json`.
-
-## Documentation
-
-- [Strategy (Vietnamese)](docs/strategy/macro.md): positioning, doctrine, trade-offs, ADRs, object model and repo layout.
-- [Pi audit report (Vietnamese)](docs/strategy/pi-audit-report.md): the measurements behind the core.
 
 ## License
 

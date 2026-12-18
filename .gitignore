@@ -5,3 +5,6 @@ out/
 .DS_Store
 .env
 .env.*
+
+# agent memory
+.openhands/

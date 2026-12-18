@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## Unreleased
 
+### Removed
+
+- The 0.0.1 prototype code, its tests, fixtures, `package.json`, lockfile, `tsconfig.json`, CI workflow and dependency automation. The code stays in git history under the tag `prototype-0.0.1`.
+
+### Changed
+
+- The repository is documentation only. Entry docs and every document that described the prototype as present were rewritten.
+- `macro.md` is reorganised into six sections; architecture (packages, deletion test, frozen contracts) is its own section, and release channels moved to `micro.md`.
+
 ## 0.0.1 - 2026-12-18
 
 First npm release of the pre-alpha prototype, for Bun (TypeScript sources). No CLI or forge adapters yet.

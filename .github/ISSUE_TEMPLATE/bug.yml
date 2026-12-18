@@ -6,7 +6,7 @@ body:
     id: what
     attributes:
       label: What happened
-      description: Include the command, the input (no secrets or private code) and the output.
+      description: Quote the document and section, and say what it claims versus what the design should say.
     validations:
       required: true
   - type: textarea

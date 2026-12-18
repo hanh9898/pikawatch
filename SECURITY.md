@@ -1,7 +1,7 @@
 # Security policy
 
-pikawatch handles forge tokens and runs untrusted merge request content through LLM engines. Please report vulnerabilities privately through GitHub's **Report a vulnerability** button on the Security tab of this repository. Do not open a public issue.
+This repository holds design documentation only: no runtime, no forge tokens, no untrusted input processing. The prototype that did all three was removed on 2026-12-18.
 
-There is no released version yet, so only the `main` branch is in scope.
+Report design-level security issues privately through GitHub's **Report a vulnerability** button on the Security tab. Do not open a public issue.
 
-Content-level prompt injection (an engine being persuaded to write a misleading comment) is outside the guaranteed boundary; see ADR-8 in [the strategy document](docs/strategy/macro.md). Reports of injection that leads to an action (approve, merge, token use, a green gate) are in scope.
+The design's boundary is documented in the strategy. Content-level prompt injection is outside the guaranteed boundary (ADR-8); injection that leads to an action (approve, merge, token use, a green gate) is in scope.
