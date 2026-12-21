@@ -42,12 +42,13 @@
     - Review agent không có quyền ghi issue. Nó chỉ trả trường `escalation` trong verdict; một job shell riêng mở issue.
     - Workflow `escalation` chạy mỗi giờ. Issue không có nhãn `ack` sau `escalation.reraiseAfterHours` giờ (mục tiêu: 24) thì nâng một mức: medium lên high, high lên critical.
     - Còn issue `severity:critical` mở thì `docs-check` đỏ, nên mọi merge dừng lại. Owner đóng issue để chạy lại.
-    - Workflow `pause-sync` chạy lại `docs-check` trên mọi PR đang mở mỗi khi trạng thái tạm dừng có thể đổi: khi issue escalation được gắn nhãn, bỏ nhãn, đóng hay mở lại, và khi job `escalate` hoặc workflow `escalation` đặt mức critical. Nhờ vậy, kết quả xanh cũ trên một commit không đổi không dùng để merge được.
+    - Workflow `pause-sync` chạy lại `docs-check` trên mọi PR đang mở mỗi khi trạng thái tạm dừng có thể đổi: khi issue escalation được gắn nhãn, bỏ nhãn, đóng hay mở lại, và khi job `escalate` hoặc workflow `escalation` đặt mức critical. Nhờ vậy, kết quả xanh cũ trên một commit không đổi không dùng để merge được. Run đang chạy thì `pause-sync` chờ nó xong rồi mới chạy lại.
+    - Giới hạn: GitHub không cho chạy lại run cũ hơn 30 ngày. PR có run như vậy giữ kết quả cũ cho tới lần push sau, hoặc tới khi được cập nhật theo base. Luật "nhánh phải cập nhật theo base" thu hẹp lỗ này, nhưng không bịt hết.
   - **Circuit breaker tự động.**
     - `docs-check` đếm commit có tiêu đề `Revert "` trong `breaker.window` merge gần nhất của default branch (mục tiêu: 20).
     - Đạt `breaker.maxReverts` (mục tiêu: 3) thì mọi PR đỏ, trừ PR chỉ gồm revert.
     - Owner mở lại bằng cách ghi SHA vào `breaker.resetAfter` trong `.github/swarm.json`. Đây là file cổng, nên chỉ owner duyệt được.
-    - PR chỉ đổi đúng trường `breaker.resetAfter` thì qua được breaker đang mở. Đổi bất kỳ trường nào khác thì không. Giá trị mới phải là SHA dài ít nhất 7 ký tự của một commit đã có trên default branch.
+    - PR chỉ đổi đúng trường `breaker.resetAfter` thì qua được breaker đang mở. Đổi bất kỳ trường nào khác thì không. Giá trị mới phải khác giá trị cũ, là SHA dài ít nhất 7 ký tự của một commit trên default branch, và khi tính lại với giá trị đó thì breaker phải đóng.
     - Các ngưỡng nằm trong `.github/swarm.json`, đọc từ default branch.
   - **Tài liệu cho agent.**
     - `AGENTS.md` là bản đồ ngắn, chỉ tới `docs/`. `docs-check` chặn khi nó dài quá `agentsMaxLines` (mục tiêu: 120). Macro check vẫn nằm trong `AGENTS.md`, vì review agent đọc nó.

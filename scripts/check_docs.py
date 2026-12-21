@@ -196,34 +196,40 @@ def check_plan_steps(base, head):
     return problems
 
 
+def count_reverts(ref, breaker):
+    """Reverts among the last `window` first-parent commits of ref, stopping at resetAfter."""
+    subjects = []
+    reset = breaker.get("resetAfter")
+    for line in git("log", "--first-parent", f"-n{breaker['window']}", "--format=%H %s", ref).splitlines():
+        sha, _, subject = line.partition(" ")
+        if reset and sha.startswith(reset):
+            break
+        subjects.append(subject)
+    return sum(1 for subject in subjects if subject.startswith('Revert "')), len(subjects)
+
+
 def check_breaker(ref, config, base, head):
     breaker = config.get("breaker") or {}
     window, limit = breaker.get("window"), breaker.get("maxReverts")
     if not window or not limit:
         return []
-    subjects = []
-    for line in git("log", "--first-parent", f"-n{window}", "--format=%H %s", ref).splitlines():
-        sha, _, subject = line.partition(" ")
-        if breaker.get("resetAfter") and sha.startswith(breaker["resetAfter"]):
-            break
-        subjects.append(subject)
-    reverts = sum(1 for subject in subjects if subject.startswith('Revert "'))
+    reverts, scanned = count_reverts(ref, breaker)
     if reverts < limit:
         return []
     if base and head:
         own = git("log", "--no-merges", "--format=%s", f"{base}..{head}").splitlines()
         if own and all(subject.startswith('Revert "') for subject in own):
             return []
-        if is_reset_only(base, head):
+        if is_reset_only(base, head, ref, limit):
             return []
     return [
-        f"circuit breaker open: {reverts} reverts in the last {len(subjects)} merges of {ref} "
+        f"circuit breaker open: {reverts} reverts in the last {scanned} merges of {ref} "
         f"(limit {limit}). Only revert pull requests merge until the owner sets breaker.resetAfter "
         "in .github/swarm.json (ADR-45)"
     ]
 
 
-def is_reset_only(base, head):
+def is_reset_only(base, head, ref, limit):
     """True when the pull request only changes breaker.resetAfter in .github/swarm.json.
 
     Such a pull request still needs the owner's approval through CODEOWNERS.
@@ -241,7 +247,11 @@ def is_reset_only(base, head):
         if not isinstance(config.get("breaker"), dict):
             return False
     reset = after["breaker"].get("resetAfter")
-    if not valid_reset(reset, base):
+    if reset == before["breaker"].get("resetAfter") or not valid_reset(reset, base):
+        return False
+    # The new cutoff must actually close the breaker on the scanned history.
+    trial = dict(after["breaker"], window=after["breaker"].get("window") or before["breaker"].get("window"))
+    if not trial.get("window") or count_reverts(ref, trial)[0] >= limit:
         return False
     for config in (before, after):
         config["breaker"].pop("resetAfter", None)
