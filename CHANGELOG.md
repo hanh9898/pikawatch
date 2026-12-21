@@ -8,8 +8,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - The 0.0.1 prototype code, its tests, fixtures, `package.json`, lockfile, `tsconfig.json`, CI workflow and dependency automation. The code stays in git history at commit `f7b9289`.
 
+### Added
+
+- ADR-11: Steward ships in 0.1, off by default, with a core `push` verb and config-driven scope and sensitive-file policy with safe defaults.
+- ADR-12: four run modes (`local`, `watch`, `ci`, `webhook`), coding agents as engines, and API key or OAuth credentials in 0.1.
+- `macro.md`: adoption gates (owner on every MR, colleagues self-install, outside users).
+
 ### Changed
 
+- `macro.md` crux moves from clean comments to running on the user's own engine and identity with `Developer` access; clean comments stay a core invariant. PR-Agent and engine vendors' actions are added as alternatives. Milestone 0.2 becomes measured stewardship.
 - The repository is documentation only. Entry docs and every document that described the prototype as present were rewritten.
 - `macro.md` is reorganised into six sections; architecture (packages, deletion test, frozen contracts) is its own section, and release channels moved to `micro.md`.
 
