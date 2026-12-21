@@ -15,7 +15,8 @@
 - **Kết quả của engine**: `{ findings | patch, session? }`. `session` là id hoặc path của session, khi engine có ([ADR-30](../adr/0030-engine-session-in-log.md)).
 - **Plan** (đầu ra sau extension): `{ post: Finding[], resolve: key[], status?: { state, text }, replies?: { thread, body }[], description?: string }`. `replies` là câu trả lời của `ask`. `replies` và `description` không phải Finding, nên evidence rule không áp cho chúng.
 - **Hook**: `afterEngine(findings, ctx)` và `beforePublish(plan, ctx)`. `ctx` gồm event, diff, luật, comment đã đăng và resource. Evidence rule chạy lại sau `beforePublish`.
-- **Forge writer**: `comment`, `resolve`, `status`, `description`. Đây là closed verb list ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md), [ADR-33](../adr/0033-description-verb.md)).
+- **Forge writer**: `comment`, `resolve`, `status`, `description`, `label`. Đây là closed verb list ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md), [ADR-33](../adr/0033-description-verb.md), [ADR-36](../adr/0036-label-verb.md)).
+  - `label` chỉ gắn label trong `labels.allowed` (config của operator) và chỉ gỡ label do chính nó gắn. Ở draft mode, label đề xuất vào draft comment.
   - `description` chỉ ghi vùng có marker trong mô tả MR. Phần tác giả viết ngoài vùng đó không đổi. Ở draft mode, nó thành draft comment chứa nội dung đề xuất.
   - Token chỉ nằm trong process của core. Hook chạy trong cùng process nên có quyền ngang core.
   - Verb list ràng buộc extension tử tế. Nó không phải security boundary ([ADR-20](../adr/0020-extensions-are-trusted-code.md)).
@@ -30,7 +31,7 @@
   - `linkedIssues`: các issue mà MR đóng hoặc liên kết, theo API của GitLab và GitHub. Nội dung issue là đầu vào không được tin ([ADR-32](../adr/0032-core-parity-with-pr-agent.md)).
   - `canPush(user)`: một user có quyền push vào repo không. Dùng cho `commands.callers: push` ([ADR-34](../adr/0034-comment-commands.md)).
   - `authorCanPush`: MR author có quyền push vào repo và MR không từ fork. Dùng cho Steward ([ADR-28](../adr/0028-steward-author-filter.md)) và lệnh verify ([ADR-29](../adr/0029-verify-by-running-commands.md)).
-- **Capability của forge**: mỗi adapter khai báo `{ draft, suggestion, status, description }`. Shell chọn cách đăng theo khai báo này.
+- **Capability của forge**: mỗi adapter khai báo `{ draft, suggestion, status, description, label }`. Shell chọn cách đăng theo khai báo này.
   - Thiếu `draft` thì không có draft mode, và shell báo một dòng.
   - Thiếu `suggestion` thì Patch thành comment kèm diff.
 - **Rule loader**: gộp luật theo thứ tự: shared rule pack → `AGENTS.md` ở gốc (hoặc `rulesPath`) → `AGENTS.md` trong thư mục của file. Khi luật mâu thuẫn, file gần hơn thắng. Mọi file đều đọc từ default branch qua `defaultBranchFile`.
@@ -75,6 +76,10 @@
   - Chỉ chạy khi `authorCanPush` đúng. Shell chạy trên head của MR, trước khi dispatch job review.
   - Sandbox profile riêng: không secret, không token forge, mặc định không mạng. Operator thêm host nếu lệnh cần, ví dụ package registry.
   - Shell che secret trong output, giữ output ngoài tầm với của engine, rồi đưa vào `Job.verify`.
+- **Custom CA** ([ADR-35](../adr/0035-next-ten-pr-agent-features.md)): `tls.caFile` ở config của operator. Shell đặt `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE` và `GIT_SSL_CAINFO` cho chính nó, forge adapter và sandbox của engine.
+- **Bộ lọc bỏ qua** ([ADR-35](../adr/0035-next-ten-pr-agent-features.md)): `ignore.titles`, `ignore.sourceBranches`, `ignore.targetBranches` (regex), `ignore.labels`, `ignore.authors`, `ignore.repos`, `ignore.paths` (glob). `ignore.bots` mặc định `true`.
+  - Áp cho sự kiện tự động. Lệnh qua comment từ người được phép vẫn chạy.
+  - File khớp `ignore.paths` bị bỏ khỏi diff trước khi dispatch job.
 - **Phiên bản engine**: adapter đọc phiên bản engine khi khởi động. Nếu phiên bản chưa qua replay suite, shell báo một dòng và chạy ở draft mode. Image cho `ci` và `webhook` pin phiên bản.
 - **Thử luật trên máy**: `--rules <file>` bọc forge reader để `defaultBranchFile` trả về file trên máy. Không sửa core.
 - **Tuần tự theo MR**:
@@ -89,6 +94,7 @@
 - **Máy CI không giữ cache**: reconciler đọc lại từ forge cả những comment bot đã đăng mà người dùng đã resolve. Nhờ vậy nó không đăng lại thứ người dùng đã gạt đi.
 - **Secret scan trước job**: tùy chọn. Shell gọi công cụ quét có sẵn (ví dụ gitleaks) trên diff. Thấy secret thì không dispatch job.
 - **Chi phí**: engine in số token ra stderr dạng JSON một dòng. Shell ghi số này vào log. `pikawatch doctor` cộng tổng.
+- **Observability và thông báo** (từ 0.2, [ADR-35](../adr/0035-next-ten-pr-agent-features.md)): `otel.exporter: none | console | otlp | prometheus`, mặc định `none`; span dựng từ log, không gắn URL MR trừ khi bật `otel.includeMrUrl`. `notify.channels` (Slack, Teams, webhook, file), mặc định rỗng. Cả hai chỉ đặt ở config của operator.
 - **Identity**:
   - `bot` / `personal`, chọn bằng credential.
   - `gitAuthor`.
@@ -110,12 +116,19 @@
   - Gate nối với branch protection của forge.
 - **Steward**: extension `steward`, mặc định tắt ([ADR-11](../adr/0011-steward-in-0-1.md), [ADR-21](../adr/0021-no-push-verb.md)). Config:
   - `steward.scope`: `own | assigned | all`, mặc định `own`.
+  - `steward.tasks`: `[fix, changelog, docs]`, mặc định `[fix]`. `changelog` và `docs` có từ 0.2 ([ADR-35](../adr/0035-next-ten-pr-agent-features.md)).
   - Chỉ chạy khi `authorCanPush` đúng: MR author có quyền push vào repo và MR không từ fork ([ADR-28](../adr/0028-steward-author-filter.md)). Áp dụng cho cả bốn run mode.
   - Patch không qua evidence rule. Người bấm apply là người duyệt cuối cùng. Đội muốn chặn thêm thì dùng branch protection của forge.
   - Trước khi giao Patch, shell apply Patch lên bản sao worktree và chạy lại `verify.commands`. Lệnh nào xanh trước Patch mà đỏ sau Patch thì Patch bị bỏ. Không có `verify.commands` thì Patch kèm một dòng "chưa chạy test" ([ADR-29](../adr/0029-verify-by-running-commands.md)).
   - Cập nhật nhánh đã tụt sau base chỉ có ở trust level operator. Steward cập nhật nhánh `pikawatch/<mr>` trong worktree, operator tự push.
   - Cách giao Patch theo trust level: xem mục [Contract](#contract).
   - Muốn hành vi khác hẳn (chặn theo path, gộp commit…) thì thêm option hoặc thay extension `steward` ([ADR-31](../adr/0031-many-options-safe-defaults.md)).
+- **Review** ([ADR-35](../adr/0035-next-ten-pr-agent-features.md)):
+  - `review.scope: head | sinceLast`, mặc định `head`. `sinceLast` chỉ đưa diff từ head đã review lần trước, đọc từ comment tóm tắt run. Head cũ không còn là tổ tiên của head mới thì quay về `head`.
+  - `review.sections`, mặc định `[security, tests, effort]`. Thêm được `split`, `todo`, `failureModes`, `priorityFiles`. Mỗi mục là một prompt file. Mục ra Finding thì qua evidence rule; mục nhận xét chung vào comment tóm tắt run.
+  - `language`, mặc định `en`. Áp cho prompt và chuỗi cố định.
+- **Risk check**: extension `risk`, mặc định bật, không gọi model ([ADR-35](../adr/0035-next-ten-pr-agent-features.md)). Gắn cờ `risk.sensitivePaths` và kiểu thay đổi rủi ro: file CI, lockfile, migration, xóa test. Kết quả vào comment tóm tắt run và làm đầu vào cho gate.
+- **Labels**: extension `labels`, mặc định tắt, từ 0.2 ([ADR-36](../adr/0036-label-verb.md)). `labels.allowed` (config của operator), `labels.kinds: [effort, security, custom]`.
 - **Describe**: extension `describe`, mặc định tắt ([ADR-33](../adr/0033-description-verb.md)).
   - `describe.target: description | comment`, mặc định `description`.
   - `describe.title: keep | suggest`, mặc định `keep`.
