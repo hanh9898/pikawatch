@@ -93,6 +93,8 @@
 | Identity | Cách bot hiện ra trên forge: tài khoản `bot` hay `personal`, tên tác giả git, phần đầu và phần cuối của comment | — |
 | AI attribution | Dòng ghi "do AI tạo" mà nhiều công cụ tự gắn vào commit, PR hay comment | — |
 | Subscription / session | Subscription là gói thuê bao của nhà cung cấp model, ví dụ thuê bao Claude. Session là một phiên làm việc của coding agent | — |
+| Lệnh verify (`verify.commands`) | Lệnh của repo (test, linter, type check) mà shell chạy trong sandbox trước job review. Output do shell ghi là một nguồn bằng chứng ([ADR-29](../adr/0029-verify-by-running-commands.md)) | — |
+| Tham chiếu session | Id hoặc path của session engine, ghi trong log để operator mở lại ([ADR-30](../adr/0030-engine-session-in-log.md)) | — |
 | Milestone | Mốc phát triển 0.1, 0.2, 0.3. Mỗi milestone chỉ đóng khi đạt các threshold đặt trước | — |
 | Adoption gate | Cửa đo có người dùng thật hay không. Có 3 gate, qua theo thứ tự: operator dùng trên mọi MR, đồng nghiệp tự cài, người ngoài dùng | — |
 | Trade-off | Chọn cái này thì chịu mất cái kia | — |

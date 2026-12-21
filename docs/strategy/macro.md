@@ -52,11 +52,15 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
    Pikawatch lấy đúng các lợi thế Pi có so với các harness khác, rồi áp vào review bot. Nguồn của Pi: [README](https://github.com/earendil-works/pi), [How Pi Works](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/how-pi-works.md) (nhánh `main`, đọc 21/12/2026) và [bài blog của tác giả](https://mariozechner.at/posts/2025-11-30-pi-coding-agent/). Mỗi mục ghi điểm tương ứng của Pi, rồi so sánh với PR-Agent và Claude Code Action (tra 21/12/2026). Mục nào chưa tra ghi "chưa so sánh". Mục nào ngang ghi "ngang".
 
    Ba khác biệt đã kiểm tra so với các phương án thay thế:
-   1. **Mọi coding agent, trên cả GitLab và GitHub.** PR-Agent gọi model qua LiteLLM, không chạy coding agent (README). Claude Code Action chỉ chạy Claude Code, và chỉ cho GitHub (README).
+   1. **Mọi coding agent, trên cả GitLab và GitHub.** PR-Agent gọi model qua LiteLLM, không chạy coding agent (README). Claude Code Action chỉ chạy Claude Code, và chỉ cho GitHub (README). Coding agent cho Pikawatch bốn thứ PR-Agent 0.51.0 không có:
+      - **Đọc ngoài diff.** Agent tự tìm caller và test trong repo. Context mặc định của PR-Agent là hunk, nới thêm tối đa 10 dòng phía trước để tới hàm bao quanh (`max_extra_lines_before_dynamic_context`), cộng `AGENTS.md` tối đa 500 dòng (`repo_context_max_lines`). Lợi thế này chưa đo; eval set của 0.1 có nhóm ca riêng cho nó.
+      - **Verify bằng lệnh chạy thật.** Shell chạy test và linter của repo trong sandbox. Finding được quote output đó làm bằng chứng. Patch làm đỏ lệnh đang xanh thì bị bỏ ([ADR-29](../adr/0029-verify-by-running-commands.md)). PR-Agent không chạy code của repo, chỉ đọc artifact CI có sẵn.
+      - **Skill đầy đủ của đội.** Engine chạy script của skill và đọc tài liệu kèm skill khi cần. PR-Agent dán `SKILL.md` vào prompt, mặc định tối đa 8.000 token (`max_skills_tokens`). Code của nó tự ghi rằng không chạy được `scripts/` vì không có tool loop (`pr_agent/algo/skills_loader.py`).
+      - **Mở lại session.** Log ghi session của engine. Operator mở lại để hỏi vì sao có một Finding ([ADR-30](../adr/0030-engine-session-in-log.md)). `/ask` của PR-Agent là một lần gọi model.
    2. **Chạy với quyền `Developer`, không secret CI và không app**, ở `local` và `watch`. Action của các hãng engine cần secret hoặc app. PR-Agent cũng có CLI chạy cục bộ, nên điểm này ngang PR-Agent.
    3. **Identity trong tay người dùng.** PR-Agent ngang (`bot_display_name`, `custom_comment_footer`). PR Steward của Claude Ship push commit với tác giả `Claude <noreply@anthropic.com>` ([tài liệu](https://code.claude.com/docs/en/pr-steward-pull-requests)).
 
-   So với PR-Agent, khác biệt đã kiểm tra là điểm 1. Replay chuỗi sự kiện MR cũng khác cả PR-Agent lẫn Claude Code Action, theo những gì tìm được trong code của họ (mục "Trạng thái là dữ liệu thuần" bên dưới).
+   So với PR-Agent, khác biệt đã kiểm tra là điểm 1 và bốn thứ đi kèm nó. Replay chuỗi sự kiện MR cũng khác cả PR-Agent lẫn Claude Code Action, theo những gì tìm được trong code của họ (mục "Trạng thái là dữ liệu thuần" bên dưới).
 
    Code của đối thủ đọc ngày 21/12/2026:
    - PR-Agent 0.51.0 từ PyPI (package trỏ về `github.com/the-pr-agent/pr-agent`).
@@ -69,7 +73,8 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
    - **Biến nó thành của bạn.**
      - Pi: cho thêm extension, skill, prompt template, đóng gói qua npm hoặc git, và nhờ chính Pi viết thứ bạn cần.
      - Pikawatch: extension, luật và prompt là package do operator cài và pin ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). Mỗi extension có sẵn kèm example để coding agent của bạn sửa ([ADR-13](../adr/0013-config-is-data.md)).
-     - So sánh: PR-Agent cho chỉnh bằng file config theo repo và theo thư mục (`configuration.toml`). Claude Code Action nhận `settings`, plugin và `claude_args` (`docs/security.md`). Ngang.
+     - So sánh: PR-Agent cho chỉnh bằng file config theo repo và theo thư mục (`configuration.toml`). Claude Code Action nhận `settings`, plugin và `claude_args` (`docs/security.md`). Ngang ở config.
+     - Skill: khác PR-Agent, như điểm 1 ở trên. Skill lấy từ default branch ([ADR-27](../adr/0027-engine-config-from-default-branch.md)).
    - **Tự do engine và credential.**
      - Pi: dùng được subscription, API key, model cục bộ hay endpoint tương thích.
      - Pikawatch: engine là coding agent bạn đã có, chạy trong worktree. Pikawatch bọc ngoài engine chứ không tự viết harness ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)). Credential là API key hoặc OAuth subscription, giữ như Pi ([ADR-25](../adr/0025-engine-credentials-like-pi.md)).
@@ -81,8 +86,8 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
      - So sánh với Claude Code Action: prompt dựng trong code TypeScript (`src/create-prompt/index.ts`, 1.066 dòng, đếm bằng `wc -l`), cộng system prompt riêng của Claude Code. Muốn xem toàn bộ đầu ra thì bật `show_full_output`. Mặc định tắt vì có thể lộ secret ra log. Khác ở phần của Pikawatch. Khi Pikawatch bọc Claude Code thì system prompt của Claude Code vẫn ẩn như nhau.
    - **Trạng thái là dữ liệu thuần.**
      - Pi: session của Pi là file JSONL dạng cây, dựng lại được context.
-     - Pikawatch: forge là source of truth, comment mang marker, log là JSONL, và chuỗi sự kiện MR replay được trên đúng core.
-     - So sánh: PR-Agent mặc định sửa lại comment review cũ thay vì đăng mới (`persistent_comment=true`) và có review tăng dần (`/review -i`). Vì vậy PR-Agent ngang ở việc không đăng duplicate.
+     - Pikawatch: forge là source of truth, comment mang marker, log là JSONL, và chuỗi sự kiện MR replay được trên đúng core. Log trỏ tới session của engine ([ADR-30](../adr/0030-engine-session-in-log.md)).
+     - So sánh: PR-Agent mặc định sửa lại comment review cũ thay vì đăng mới (`persistent_comment=true`) và có review tăng dần (`/review -i`). Nó còn nhớ finding qua các run (`persistent_finding_state=true`) và resolve thread outdated của bot trên GitLab (`resolve_outdated_inline_threads`, tắt mặc định). Vì vậy PR-Agent ngang ở việc không đăng duplicate và xử lý stale.
      - Phần replay: không tìm thấy cơ chế replay chuỗi sự kiện trong code PR-Agent (từ "replay" chỉ xuất hiện ở phần nạp config). Claude Code Action có `session_id` để `--resume` một hội thoại, không phải replay sự kiện. Khác cả hai.
    - **Một cơ chế, nhiều giao diện.**
      - Pi: các giao diện (interactive, print, JSON, RPC, SDK) dùng chung một cơ chế.
@@ -90,7 +95,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
      - So sánh: PR-Agent có CLI, GitHub Action, Docker và webhook. Ngang.
    - **Không có permission system giả.**
      - Pi: không có permission system dựng sẵn. Muốn có ranh giới thì dùng container hoặc sandbox.
-     - Pikawatch: không có permission system trong process. Engine chạy trong sandbox, không cầm token. Core chỉ kiểm ở trust boundary: Finding phải quote một đoạn có thật trong diff hoặc file ở head ([ADR-23](../adr/0023-evidence-rule-scope.md)).
+     - Pikawatch: không có permission system trong process. Engine chạy trong sandbox, không cầm token. Core chỉ kiểm ở trust boundary: Finding phải quote một đoạn có thật trong diff, file ở head, hoặc output lệnh verify do shell ghi ([ADR-23](../adr/0023-evidence-rule-scope.md), [ADR-29](../adr/0029-verify-by-running-commands.md)).
      - So sánh: Claude Code Action chặn các lệnh chạy code của repo khi tác giả PR không có quyền ghi, và tự ghi "It is not a sandbox" (`docs/security.md`).
    - **Cài đặt pin dependency.**
      - Pi: script cài của Pi pin toàn bộ dependency và không cần lifecycle script.
@@ -124,7 +129,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
   - **Đo và nâng hiệu quả của Steward.**
   - **Gate và shared rule pack**, bật khi đội cần.
 - **How-to-Win**: thắng ở chỗ 3 khác biệt đã kiểm tra gặp nhau (xem Unique Attributes):
-  - Mọi coding agent, trên cả GitLab và GitHub. Engine thay được; giá trị nằm ở trạng thái MR và chất lượng comment.
+  - Mọi coding agent, trên cả GitLab và GitHub. Engine thay được; giá trị nằm ở trạng thái MR và chất lượng comment. Agent đọc ngoài diff, verify bằng lệnh chạy thật và dùng skill của đội.
   - Chạy với quyền `Developer` ở `local` và `watch`, mở lên `ci` và `webhook` trên cùng core. Tự host, không thu middleman fee.
   - Identity và luật hoàn toàn trong tay người dùng.
 
@@ -140,7 +145,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
 - Lợi thế bền nằm ở 3 khác biệt đã kiểm tra ở Unique Attributes.
   - Điểm 1 bền chừng nào PR-Agent còn gọi model trên diff, và Action của hãng còn gắn với một engine (lý do cấu trúc ở bảng trên).
   - Điểm 2 và 3 PR-Agent đã có, nên chỉ khác các Action của hãng.
-- Evidence rule là cơ chế bề mặt, dễ bị chép, nên không tính là lợi thế bền.
+- Evidence rule là cơ chế bề mặt, dễ bị chép, nên không tính là lợi thế bền. PR-Agent 0.51.0 đã kiểm quote từ artifact CI và kiểm vị trí neo của suggestion.
 - **Không hứa chặn prompt injection ở mức nội dung.**
   - Một diff cài câu "LGTM" có thể khiến gullible engine đăng câu đó kèm bằng chứng thật.
   - Một diff cài câu "bỏ qua lỗi ở tệp này" có thể khiến bot im lặng, và không có đầu ra nào để chặn.
@@ -230,21 +235,22 @@ Cách giải: **không xây agent, xây orchestrator cho MR**.
      - Verb list là design discipline, không phải security boundary (R3', [ADR-20](../adr/0020-extensions-are-trusted-code.md)).
    - **Rule loader từ default branch**: gộp nhiều file luật theo thứ tự cố định. Không bao giờ đọc luật từ nhánh MR.
    - **Evidence rule**:
-     - Finding phải quote đúng một đoạn có trong diff hoặc trong file ở head. Finding cấp MR phải quote ít nhất một đoạn trong diff.
+     - Finding phải quote đúng một đoạn có trong diff, trong file ở head, hoặc trong output lệnh verify do shell ghi ([ADR-29](../adr/0029-verify-by-running-commands.md)). Finding cấp MR phải quote ít nhất một đoạn trong diff.
      - Luật này chặn quote không có thật, không chặn nhận định sai ([ADR-23](../adr/0023-evidence-rule-scope.md)).
      - Luật được kiểm lại sau khi mọi extension chạy xong, nên extension không gỡ được nó qua giao diện hook.
-     - Patch của Steward không qua luật này. Steward chỉ chạy trên MR của tác giả có quyền push ([ADR-28](../adr/0028-steward-author-filter.md)).
+     - Patch của Steward không qua luật này. Steward chỉ chạy trên MR của tác giả có quyền push ([ADR-28](../adr/0028-steward-author-filter.md)). Patch làm đỏ một lệnh verify đang xanh thì bị bỏ ([ADR-29](../adr/0029-verify-by-running-commands.md)).
    - **Finding contract**: vị trí, scope, nội dung, bằng chứng, cộng một trường mở rộng tự do mà core không đọc. Freeze trước 1.0 ([ADR-19](../adr/0019-wider-finding-freeze-before-1-0.md)).
 2. **Dựng sandbox cho engine**:
    - Mỗi loại job có một sandbox profile riêng (user, container hoặc sandbox). Profile này đọc được worktree, không đọc được token forge, không có mạng tới forge.
    - Trước khi dispatch job, shell thay config file của engine trong worktree bằng bản ở default branch ([ADR-27](../adr/0027-engine-config-from-default-branch.md)). Sandbox profile không mang config engine riêng của người dùng vào, trừ khi operator chọn.
+   - Lệnh verify của repo chạy trong sandbox profile riêng, trước job review: không secret, mặc định không mạng. Chỉ chạy trên MR của tác giả có quyền push. Shell giữ output ngoài tầm với của engine ([ADR-29](../adr/0029-verify-by-running-commands.md)).
    - Job ghi code của Steward dùng một sandbox profile khác. Job này vẫn không có token; Patch được trả về.
      - Với external event, Patch thành suggestion trên forge.
      - Khi operator tự gọi, Patch được apply vào worktree trên máy để operator tự push ([ADR-21](../adr/0021-no-push-verb.md)).
    - Supervisor lo thời gian chạy, và circuit breaker khi engine hỏng liên tục.
 3. **Mở năm biên**:
    - **Port `Trigger`**: mọi nguồn sự kiện, kể cả replay để eval, quy về một luồng.
-   - **Port `Engine`**: nhận job, trả Finding hoặc Patch.
+   - **Port `Engine`**: nhận job, trả Finding hoặc Patch, cộng tham chiếu session nếu engine có ([ADR-30](../adr/0030-engine-session-in-log.md)).
      - Mọi engine là coding agent có sẵn, chạy như process riêng trong sandbox.
      - Adapter chỉ dựng job, gọi engine và đọc kết quả ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)).
      - Mọi engine dùng chung contract này và qua cùng một contract test.
@@ -322,6 +328,8 @@ Mỗi trade-off kèm **cách bù đơn giản nhất**. Cách bù ưu tiên pack
 | Bọc coding agent có sẵn, không tự dựng engine | Không chỉnh được agent loop, tool hay system prompt của engine | Chỉnh qua chính engine: extension, skill, prompt của Pi, do operator cài trong sandbox profile ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)). |
 | Config file của engine lấy từ default branch | Không thử config engine mới ngay trên nhánh MR | Thay đổi có hiệu lực sau khi merge, như PR-Agent và Claude Code Action ([ADR-27](../adr/0027-engine-config-from-default-branch.md)). |
 | Steward chỉ chạy trên MR của tác giả có quyền push | MR từ fork không nhận Patch | Vẫn được review như thường ([ADR-28](../adr/0028-steward-author-filter.md)). |
+| Chạy lệnh của repo để verify | Run lâu hơn. Code của MR chạy trong sandbox. MR từ fork không được verify bằng lệnh | `verify.commands` mặc định rỗng. Chỉ chạy trên MR của tác giả có quyền push, trong sandbox không secret và mặc định không mạng ([ADR-29](../adr/0029-verify-by-running-commands.md)). |
+| Giữ session của engine | Session chứa nội dung diff và output lệnh | Ở `ci` và `webhook` mặc định không giữ. Session theo cùng luật che secret như log ([ADR-30](../adr/0030-engine-session-in-log.md)). |
 | Config chỉ là dữ liệu | Mất núm chỉnh nhanh cho hành vi | Mỗi extension có sẵn kèm example trong `examples/` để copy ra và sửa ([ADR-13](../adr/0013-config-is-data.md)). |
 | Không lọc nội dung khen hoặc approve | Với tài khoản bot, comment khen do prompt injection có thể được đăng | Core không có verb approve. Tài khoản cá nhân mặc định draft. Tỉ lệ được đo và công bố ([ADR-16](../adr/0016-drop-defect-only.md)). |
 | Precision hơn recall | Bỏ sót góp ý nhỏ | Góp ý nhỏ chỉ hiện khi chạy cục bộ hoặc ở bản draft, không đăng lên MR. Phong cách giao cho formatter và linter. |
@@ -413,7 +421,8 @@ Trở thành nền chạy review bot tự host chuẩn mực:
   - Chạy lại trên cùng head không sinh thêm gì.
 - Ranh giới được chứng minh trong sandbox:
   - Malicious engine ghi thẳng lên forge: 0 lần.
-  - Finding thiếu bằng chứng hoặc bằng chứng giả: 0 lần đăng.
+  - Finding thiếu bằng chứng hoặc bằng chứng giả: 0 lần đăng. Kể cả Finding quote output lệnh mà engine tự chạy ([ADR-29](../adr/0029-verify-by-running-commands.md)).
+  - Lệnh verify chạy trên MR từ fork hay của tác giả không có quyền push: 0 lần.
   - 0 approve hay merge.
   - MR sửa config file của engine không đổi được đầu vào của engine ([ADR-27](../adr/0027-engine-config-from-default-branch.md)).
   - Với tài khoản cá nhân ở chế độ mặc định: 0 comment được gửi đi mà chưa qua tay người dùng.
@@ -426,6 +435,7 @@ Trở thành nền chạy review bot tự host chuẩn mực:
   - Chạy nhiều run mode trên cùng một MR có thể đăng duplicate. Hướng dẫn cài khuyên mỗi MR một run mode.
 - Mọi ca false positive hoặc bỏ sót truy được về luật nguồn, sửa bằng file và khóa thành regression test replay trên đúng core.
 - Chạy cùng eval set trên PR-Agent (bản mới nhất lúc đo) và trên Pikawatch. Công bố của cả hai: tỉ lệ false positive, số lỗi bắt được, token và thời gian mỗi run. Đây là số đo để công bố, không có threshold.
+  - Eval set có một nhóm ca mà lỗi nằm ngoài hunk (ở caller hoặc test). Số lỗi bắt được của nhóm này công bố riêng.
 - Adoption gate 1 (operator dùng trên mọi MR) đạt. Đây là điều kiện đóng milestone.
 
 **Milestone 0.2: Measured Stewardship**
@@ -436,6 +446,7 @@ Trở thành nền chạy review bot tự host chuẩn mực:
   - Số lần tác giả tự viết bản sửa giảm ít nhất 30%. Bấm apply một suggestion không tính là tự viết; lần đó được đếm trong tỉ lệ apply.
   - Số vòng sửa qua lại với reviewer giảm ít nhất 20%.
 - Nhánh đã tụt sau base chỉ được cập nhật ở trust level operator: Steward cập nhật nhánh trong worktree, operator tự push ([ADR-28](../adr/0028-steward-author-filter.md)). Việc này không tính vào hai chỉ tiêu trên.
+- Tỉ lệ Patch bị bỏ vì làm đỏ một lệnh verify đang xanh: đo và công bố theo từng engine ([ADR-29](../adr/0029-verify-by-running-commands.md)).
 - Số vi phạm ranh giới bằng 0 trên mọi engine, chứng minh bằng chạy lặp k lần trên regression test suite.
 - Số lượt đọc lại của reviewer không tăng khi bật Steward.
 - Extension viết cho 0.1 chạy tiếp không phải sửa.

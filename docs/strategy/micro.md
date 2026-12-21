@@ -7,11 +7,12 @@
 ## Contract
 
 - **Finding contract** (freeze trước 1.0, [ADR-19](../adr/0019-wider-finding-freeze-before-1-0.md)): `{ path, range: { start, end }, scope: line | file | mr, body, evidence, ext? }`.
-  - `evidence` là quote nguyên văn có trong diff hoặc trong một file ở head của MR.
+  - `evidence` là quote nguyên văn có trong diff, trong một file ở head của MR, hoặc trong output của một lệnh verify do shell ghi ([ADR-29](../adr/0029-verify-by-running-commands.md)). Khi quote lấy từ output lệnh, comment hiện tên lệnh.
   - Với `scope: mr`, `evidence` phải có trong diff, và `path` là file chứa quote đó ([ADR-23](../adr/0023-evidence-rule-scope.md)).
   - Evidence rule chặn quote không có thật. Nó không chặn nhận định sai.
   - `ext` chứa severity, rule ID, fingerprint… Core không đọc `ext`.
-- **Job**: `{ mr: { repo, mr, head, base }, diff, rules, ciLog? }`. `ciLog` chỉ có ở job Steward. Job không kèm token.
+- **Job**: `{ mr: { repo, mr, head, base }, diff, rules, ciLog?, verify? }`. `ciLog` chỉ có ở job Steward. `verify` là output các lệnh verify do shell ghi: `{ name, exitCode, output }[]`. Job không kèm token.
+- **Kết quả của engine**: `{ findings | patch, session? }`. `session` là id hoặc path của session, khi engine có ([ADR-30](../adr/0030-engine-session-in-log.md)).
 - **Plan** (đầu ra sau extension): `{ post: Finding[], resolve: key[], status?: { state, text } }`.
 - **Hook**: `afterEngine(findings, ctx)` và `beforePublish(plan, ctx)`. `ctx` gồm event, diff, luật, comment đã đăng và resource. Evidence rule chạy lại sau `beforePublish`.
 - **Forge writer**: `comment`, `resolve`, `status`. Đây là closed verb list ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md)).
@@ -25,7 +26,7 @@
   - `ownComments`: dựa vào marker, đọc lại mọi comment bot đã đăng, kể cả comment người dùng đã resolve.
   - `ciLog`: log của pipeline gần nhất trên head. Dùng cho Steward.
   - `assignedMrs`: các MR được giao cho operator. Dùng cho `watch`.
-  - `authorCanPush`: MR author có quyền push vào repo và MR không từ fork. Dùng cho Steward ([ADR-28](../adr/0028-steward-author-filter.md)).
+  - `authorCanPush`: MR author có quyền push vào repo và MR không từ fork. Dùng cho Steward ([ADR-28](../adr/0028-steward-author-filter.md)) và lệnh verify ([ADR-29](../adr/0029-verify-by-running-commands.md)).
 - **Capability của forge**: mỗi adapter khai báo `{ draft, suggestion, status }`. Shell chọn cách đăng theo khai báo này.
   - Thiếu `draft` thì không có draft mode, và shell báo một dòng.
   - Thiếu `suggestion` thì Patch thành comment kèm diff.
@@ -67,6 +68,10 @@
   - Pi: `AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `.pi/`, `.agents/`.
   - Claude Code: danh sách mà Claude Code Action dùng (`.claude/`, `.mcp.json`, `.claude.json`, `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md` và vài file khác).
 - **Gọi engine** ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)): engine chạy như một process riêng trong sandbox. Pi chạy qua `pi --mode rpc` hoặc print mode. Claude Code chạy ở headless mode. Sandbox profile không mang config engine riêng của người dùng vào, trừ khi operator chọn.
+- **Lệnh verify** ([ADR-29](../adr/0029-verify-by-running-commands.md)): `verify.commands` là danh sách `{ name, run }` trong config repo, đọc từ default branch. Mặc định rỗng.
+  - Chỉ chạy khi `authorCanPush` đúng. Shell chạy trên head của MR, trước khi dispatch job review.
+  - Sandbox profile riêng: không secret, không token forge, mặc định không mạng. Operator thêm host nếu lệnh cần, ví dụ package registry.
+  - Shell che secret trong output, giữ output ngoài tầm với của engine, rồi đưa vào `Job.verify`.
 - **Phiên bản engine**: adapter đọc phiên bản engine khi khởi động. Nếu phiên bản chưa qua replay suite, shell báo một dòng và chạy ở draft mode. Image cho `ci` và `webhook` pin phiên bản.
 - **Thử luật trên máy**: `--rules <file>` bọc forge reader để `defaultBranchFile` trả về file trên máy. Không sửa core.
 - **Tuần tự theo MR**:
@@ -101,6 +106,7 @@
   - `steward.scope`: `own | assigned | all`, mặc định `own`.
   - Chỉ chạy khi `authorCanPush` đúng: MR author có quyền push vào repo và MR không từ fork ([ADR-28](../adr/0028-steward-author-filter.md)). Áp dụng cho cả bốn run mode.
   - Patch không qua evidence rule. Người bấm apply là người duyệt cuối cùng. Đội muốn chặn thêm thì dùng branch protection của forge.
+  - Trước khi giao Patch, shell apply Patch lên bản sao worktree và chạy lại `verify.commands`. Lệnh nào xanh trước Patch mà đỏ sau Patch thì Patch bị bỏ. Không có `verify.commands` thì Patch kèm một dòng "chưa chạy test" ([ADR-29](../adr/0029-verify-by-running-commands.md)).
   - Cập nhật nhánh đã tụt sau base chỉ có ở trust level operator. Steward cập nhật nhánh `pikawatch/<mr>` trong worktree, operator tự push.
   - Cách giao Patch theo trust level: xem mục [Contract](#contract).
   - Muốn hành vi khác (chặn theo path, gộp commit…) thì thay extension `steward` ([ADR-13](../adr/0013-config-is-data.md)).
@@ -112,6 +118,9 @@
 - **Reconciler**: các bước là ingest → bỏ head cũ → đọc lại comment của bot → dispatch job → `afterEngine` → build plan → `beforePublish` → kiểm evidence rule → đăng / resolve / set status → lưu cache.
 - **Config**: `auth.json` nằm ngoài git và giữ credential. `settings.json` gộp config global và config project. Config chỉ chứa dữ liệu: path, tên, threshold, tài khoản, chuỗi identity ([ADR-13](../adr/0013-config-is-data.md)).
 - **Log**: JSONL append-only ở shell, đã che secret ([ADR-9](../adr/0009-audit-log-open.md)). Mỗi run ghi lại nguyên lệnh đã gọi engine: lệnh, flag và phiên bản engine.
+  - Log ghi tham chiếu session của engine cho mỗi run. Mỗi Finding gắn với run sinh ra nó ([ADR-30](../adr/0030-engine-session-in-log.md)).
+  - Ở `local` và `watch`, shell copy session file ra khỏi sandbox, để cạnh log. Ở `ci` và `webhook`, giữ session là tùy chọn, mặc định tắt.
+  - Operator mở lại bằng lệnh của engine, ví dụ `pi --session <id> --fork`.
 - **Bên trong engine**: extension, skill và hook bên trong engine (ví dụ extension của Pi) thuộc engine, không thuộc core. Operator cài chúng trong sandbox profile ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)).
 
 ## Eval
