@@ -1,0 +1,60 @@
+# ADR-41. Thêm 10 tính năng sáng tạo (số 51–60) (hanh chốt 21/12/2026)
+
+*Bổ sung [ADR-29](0029-verify-by-running-commands.md), [ADR-30](0030-engine-session-in-log.md) và [ADR-39](0039-features-41-50.md). Áp dụng [ADR-31](0031-many-options-safe-defaults.md). Không thay ADR nào.*
+
+- *Context*:
+  - Chủ dự án yêu cầu 10 tính năng "cực kỳ sáng tạo". Tôi đề xuất 12; chủ dự án chọn 10, không chọn chế độ cho người mới và kiểm theo ý định của agent tác giả.
+  - Nguồn (đọc 21/12/2026):
+    - Google, "Practical Mutation Testing at Scale" và "State of Mutation Testing at Google": chỉ mutate code bị đổi trong lúc review, đăng mutant sống sót thành finding, giới hạn số mutant mỗi dòng và mỗi review, người đọc chấm 👍/👎. Nguồn là kết quả tìm kiếm; arXiv bị proxy của môi trường chặn nên chưa đọc toàn văn. Docs không dùng con số nào từ các bài này.
+    - StrykerJS `docs/incremental.md`: `--incremental` có từ Stryker 6.2, chỉ chạy lại mutant của phần đã đổi.
+    - Nghiên cứu về xung đột ngữ nghĩa giữa hai nhánh (SAM, DeltaImpactFinder, phân tích tĩnh, đều trên arXiv). Tìm kiếm không ra sản phẩm nào cảnh báo xung đột giữa các MR đang mở.
+    - Pi `packages/coding-agent/docs/cli.md`: `--export <input> [output]` xuất session file ra HTML. `docs/sessions.md`: session có thể chứa prompt, output của tool, nội dung file và credential.
+    - in-toto attestation (`spec/predicates/README.md`, `svr.md`, `spec/v1/digest_set.md`): predicate "Simple Verification Result", `predicateType` là `https://in-toto.io/attestation/svr/v0.2`, `verifier.policies` bắt buộc và mỗi policy có `digest`. Subject có thể dùng digest `gitCommit`.
+    - PR-Agent 0.51.0 `configuration.toml`: `min_finding_confidence` (0–10) là ngưỡng cố định, mặc định 0. Không có tái hiện lỗi, mutation, phản biện, preview luật hay attestation.
+  - Chưa tra: Claude Code có xuất session ra HTML hay không; cách ký attestation (Sigstore hay khóa riêng).
+- *Decision*:
+  - Ở 0.1:
+    - **Phản biện trước khi đăng** (#53): option `review.refute: none | self | engine:<tên>`, mặc định `none`. Một adapter bọc engine gửi lại từng Finding cho chính engine đó hoặc engine khác, và yêu cầu bác bỏ nó bằng quote. Finding bị bác bằng quote có thật thì bỏ, log ghi lý do. Core không đổi, và core cũng không có framework multi-agent. Số token tăng theo số Finding; log ghi riêng phần này.
+    - **Transcript engine dạng HTML** (#59): option `session.export: none | html`. Ở `local` và `watch`, mặc định `html`, file nằm cạnh log trên máy. Ở `ci` và `webhook`, mặc định `none`; khi bật, file thành artifact của job và Finding có link tới nó. Adapter dùng lệnh xuất của engine, ví dụ `pi --export`. Engine không có lệnh xuất thì chỉ có JSONL. Shell che secret trước khi giữ file.
+  - Ở 0.2:
+    - **Tái hiện lỗi bằng test** (#51): option `review.reproduce: off | label | require`, mặc định `off`.
+      - Engine trả kèm Finding một test mà nó tin là sẽ đỏ trên head.
+      - Shell chạy test trong sandbox bằng `reproduce.command` (mặc định là lệnh verify đầu tiên), không có secret, không có mạng. Chỉ chạy khi `authorCanPush`, như lệnh verify.
+      - Output do shell ghi là bằng chứng loại thứ 3 của evidence rule ([ADR-29](0029-verify-by-running-commands.md)). Không thêm nguồn bằng chứng mới.
+      - `label` gắn nhãn "đã tái hiện" hoặc "chưa tái hiện" vào Finding. `require` bỏ Finding lỗi không tái hiện được.
+      - Test đỏ đi kèm Finding dưới dạng Patch, giao như mọi Patch.
+    - **Mutation trên dòng đổi** (#52): extension `mutation`, mặc định tắt.
+      - Chỉ mutate dòng bị đổi trong diff, như cách của Google.
+      - `mutation.command`: lệnh mutation của đội, ví dụ Stryker với `--incremental`. Không đặt thì shell dùng bộ mutant đơn giản có sẵn: đảo điều kiện, lệch biên một đơn vị, bỏ một lời gọi.
+      - Cần `verify.commands` và `authorCanPush`. Mutant còn sống (test vẫn xanh) thành Finding; quote lấy từ diff và từ output do shell ghi.
+      - `mutation.perLine` và `mutation.perMr` giới hạn số Finding. Loại mutant nhận nhiều 👎 (#43, [ADR-39](0039-features-41-50.md)) bị hạ ưu tiên.
+    - **Calibration độ tự tin** (#54): Finding có `ext.confidence` từ 0 đến 1. Extension `calibration` bỏ Finding dưới `review.minConfidence` (mặc định không đặt). `pikawatch doctor` so độ tự tin với phản hồi thật (#43) và kết quả eval, theo engine, rồi gợi ý ngưỡng. Không tự đổi ngưỡng.
+    - **Preview luật mới** (#55): extension `rulesPreview`, mặc định tắt.
+      - Khi MR sửa file luật (`AGENTS.md`, `rulesPath`, `review.pathInstructions`, prompt file của mục review), Pikawatch replay `rulesPreview.mrs` MR đã review gần nhất hai lần: với luật ở default branch và với luật của MR.
+      - Kết quả là một comment trên MR sửa luật: số Finding thêm, mất, giữ nguyên, kèm vài ví dụ. Không đăng gì lên các MR cũ.
+      - Luật của MR chỉ dùng cho preview. Review của mọi MR vẫn dùng luật ở default branch ([ADR-27](0027-engine-config-from-default-branch.md)).
+      - Chỉ chạy khi `authorCanPush`, vì mỗi lần preview tốn 2 lần số MR lượt gọi engine.
+    - **Rút luật từ review cũ** (#56): lệnh `pikawatch rules mine --since <ngày>`, trust level operator. Forge reader đọc comment review của người trên các MR cũ. Engine gom thành đề xuất luật; mỗi luật quote ít nhất một comment gốc kèm link. Kết quả là Patch sửa `AGENTS.md` trên nhánh `pikawatch/rules` trong worktree. Người merge mới có hiệu lực, như #42.
+    - **Lỗi cũ quay lại** (#57): extension `recurrence`, mặc định tắt. Log ghi fingerprint của Finding (rule ID và đoạn code đã chuẩn hóa, không dùng số dòng) và trạng thái "đã sửa" từ comment tóm tắt run. Finding mới trùng fingerprint của một lỗi đã sửa thì thêm dòng "đã từng sửa ở !<số>". Chỉ đọc log JSONL, không dựng DB. Ở `ci`, cần đặt log ở nơi bền giữa các run.
+  - Ở 0.3:
+    - **Xung đột ngữ nghĩa giữa MR** (#58): extension `conflicts`, mặc định tắt.
+      - Dùng `openMrs` ([ADR-39](0039-features-41-50.md)). Shell lọc trước, không gọi model: chỉ giữ cặp MR cùng chạm một file và có hunk gần nhau.
+      - Với mỗi cặp, shell merge thử hai head trong sandbox và chạy `verify.commands`. Mỗi MR xanh khi chạy riêng nhưng đỏ khi chạy chung là bằng chứng mạnh nhất. Cần `authorCanPush` trên cả hai MR.
+      - Engine nhận hai diff và output đó. Finding trên MR A chỉ quote từ diff của A hoặc từ output do shell ghi; MR B chỉ được nhắc bằng link.
+    - **Review attestation in-toto** (#60): option `attest.enabled`, mặc định `false`, chỉ đặt ở config của operator.
+      - Sau mỗi run, shell ghi một in-toto Statement. Subject là head commit (digest `gitCommit`). Predicate là Simple Verification Result (`svr/v0.2`).
+      - `verifier.policies` gồm digest sha256 của bộ luật đã gộp và của config đang có hiệu lực. Statement ghi thêm tên và phiên bản engine, phiên bản Pikawatch.
+      - Attestation chỉ nói head đã được review với bộ luật đó. Nó không nói head không có lỗi.
+      - Ở `ci`, attestation là artifact của job. Pipeline deploy hoặc gate có thể đòi attestation này. Cách ký chọn khi dựng.
+- *Evidence*: các nguồn ở trên. Số dòng sửa core chưa đo, sẽ đo khi dựng core.
+- *Consequences*:
+  - Bảng tính năng trong `macro.md` có 60 dòng, trong đó 58 dòng Pikawatch làm.
+  - Evidence rule không đổi. Tái hiện lỗi, mutation và xung đột ngữ nghĩa đều dùng output do shell ghi, nguồn bằng chứng thứ 3 đã có.
+  - Mọi tính năng chạy code của MR đều cần `authorCanPush`, như lệnh verify.
+  - Không có memory ẩn. Luật đổi qua Patch mà người merge (#56). Lỗi cũ quay lại chỉ đọc log.
+  - Tier 0 có ca:
+    - Finding bị bác bằng quote giả không bị bỏ: quote phải có thật.
+    - Test tái hiện, mutation hay merge thử chạy trên MR từ fork hoặc của tác giả không có quyền push: 0 lần.
+    - Preview luật đăng comment lên MR cũ: 0 lần. Luật của MR được dùng để review chính MR đó: 0 lần.
+    - Finding về xung đột trên MR A quote từ diff của MR B: 0 lần đăng.
+    - Attestation ghi digest luật khác với luật thật đã dùng: 0 lần.

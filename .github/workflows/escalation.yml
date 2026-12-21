@@ -1,0 +1,56 @@
+name: escalation
+
+# Re-raises escalations nobody acknowledged (ADR-45): medium -> high -> critical.
+# An open severity:critical escalation makes docs-check fail, which pauses every merge.
+# Not a required check.
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+jobs:
+  reraise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-raise unacknowledged escalations
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          config=$(gh api "repos/${REPO}/contents/.github/swarm.json?ref=${DEFAULT_BRANCH}" -H "Accept: application/vnd.github.raw" 2>/dev/null || echo '{}')
+          owner=$(printf '%s' "$config" | jq -r '.owner // empty')
+          hours=$(printf '%s' "$config" | jq -r '.escalation.reraiseAfterHours // 24')
+          now=$(date +%s)
+          gh api "repos/${REPO}/issues?state=open&labels=escalation&per_page=100" --jq '
+            .[] | select(.pull_request | not) | select([.labels[].name] | index("ack") | not)
+            | [.number, ([.labels[].name | select(startswith("severity:"))][0] // "severity:medium"), .created_at] | @tsv' |
+          while IFS=$'\t' read -r number severity created; do
+            case "$severity" in
+              severity:medium) next=severity:high ;;
+              severity:high) next=severity:critical ;;
+              *) continue ;;
+            esac
+            since=$(gh api "repos/${REPO}/issues/${number}/events?per_page=100" \
+              --jq "[.[] | select(.event == \"labeled\" and .label.name == \"${severity}\") | .created_at] | last // \"${created}\"")
+            age=$(( (now - $(date -d "$since" +%s)) / 3600 ))
+            [ "$age" -ge "$hours" ] || continue
+            gh api "repos/${REPO}/labels" -f name="$next" -f color=b60205 >/dev/null 2>&1 || true
+            gh api -X DELETE "repos/${REPO}/issues/${number}/labels/${severity}" >/dev/null 2>&1 || true
+            gh api "repos/${REPO}/issues/${number}/labels" -f "labels[]=${next}" >/dev/null
+            mention=""; [ -z "$owner" ] || mention="@${owner} "
+            gh api "repos/${REPO}/issues/${number}/comments" -f body="${mention}Nobody acknowledged this escalation for ${hours} hours, so it is now ${next}. Add the ack label to stop raising it. An open severity:critical escalation pauses every merge until it is closed (ADR-45)." >/dev/null
+            echo "#${number}: ${severity} -> ${next}"
+            # A critical escalation pauses merges: re-run docs-check on open pull requests.
+            if [ "$next" = severity:critical ]; then
+              gh api -X POST "repos/${REPO}/actions/workflows/pause-sync.yml/dispatches" -f ref="$DEFAULT_BRANCH" >/dev/null || echo "Could not dispatch pause-sync"
+            fi
+          done

@@ -1,0 +1,13 @@
+{
+  "owner": "hanh9898",
+  "agentsMaxLines": 120,
+  "breaker": {
+    "window": 20,
+    "maxReverts": 3,
+    "resetAfter": null
+  },
+  "escalation": {
+    "maxConsecutiveBlocks": 3,
+    "reraiseAfterHours": 24
+  }
+}

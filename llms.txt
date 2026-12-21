@@ -13,4 +13,5 @@ Status: design only. The 0.0.1 prototype code was removed on 2026-12-18 and stay
 - [Spec](https://github.com/hanh9898/pikawatch/blob/main/docs/strategy/micro.md): contracts, marker, run modes, settings, eval (Vietnamese)
 - [ADR index](https://github.com/hanh9898/pikawatch/blob/main/docs/adr/README.md): decisions that diverge from Pi (Vietnamese)
 - [Model](https://github.com/hanh9898/pikawatch/blob/main/docs/reference/model.md): object model and target layout (Vietnamese)
+- [Architecture](https://github.com/hanh9898/pikawatch/blob/main/docs/reference/architecture.md): packages, deletion test, contract freeze schedule (Vietnamese)
 - [Pi audit report](https://github.com/hanh9898/pikawatch/blob/main/docs/strategy/pi-audit-report.md): the yardstick and the measurements (Vietnamese)
