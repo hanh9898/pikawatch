@@ -327,6 +327,19 @@ Mỗi trade-off kèm **cách bù đơn giản nhất**. Cách bù ưu tiên pack
 | Precision hơn recall | Bỏ sót góp ý nhỏ | Góp ý nhỏ chỉ hiện khi chạy cục bộ hoặc ở bản draft, không đăng lên MR. Phong cách giao cho formatter và linter. |
 | CI sẵn có thay cho cloud sandbox | Người dùng tự lo engine và pipeline | Bậc thang 3 nấc: (0) chạy cục bộ không cần CI, dùng engine sẵn có trên máy, ra draft; (1) one-line CI template; (2) image webhook prebuilt. Lệnh `init` tự nhận forge, sinh file CI, chỉ cách thu hẹp token và dry run trên MR gần nhất. |
 
+#### So với PR-Agent
+
+PR-Agent là phương án gần nhất. Bảng dưới ghi những gì Pikawatch chịu mất so với nó. Nguồn: code PR-Agent 0.51.0 từ PyPI, đọc 21/12/2026.
+
+| Chọn | Chấp nhận mất so với PR-Agent | Cách bù đơn giản nhất |
+|---|---|---|
+| Engine là coding agent, có agent loop | Mỗi review gọi model nhiều lượt. PR-Agent gọi model một lần cho mỗi lệnh. Chi phí token và độ trễ cao hơn là suy luận, chưa đo. | Milestone 0.1 chạy cùng eval set trên cả hai và công bố số đo. Operator chọn engine và model cho từng loại job. |
+| Engine đọc worktree và chạy tool | Bề mặt tấn công lớn hơn. PR-Agent chỉ gửi diff và context có giới hạn tới model. Process con duy nhất nó gọi là `git clone --depth 1`. | Sandbox: engine không giữ token forge, mạng chỉ tới API của model. Không có sandbox thì draft mode. |
+| Gọi engine qua CLI | Phải cài, pin và cấp credential cho thêm một CLI. Engine đổi giao diện thì adapter gãy. PR-Agent đổi model bằng một dòng config, qua LiteLLM. | Image prebuilt có sẵn engine đã pin. Engine port có contract test ([ADR-17](../adr/0017-contract-tests-per-port.md)). Phiên bản engine chưa qua replay suite thì chạy draft mode ([micro.md](micro.md#run-mode-và-shell)). |
+| Ba forge ở 0.1 | PR-Agent có 10 git provider: GitHub, GitLab, Bitbucket Cloud, Bitbucket Server, Azure DevOps, Gitea, Gerrit, CodeCommit, local git và plain diff (đếm file trong `pr_agent/git_providers/`). | Forge port có contract test. Thêm forge là thêm một adapter package, core không đổi. |
+| Chỉ có review, Steward và gate | PR-Agent có sẵn các lệnh describe, ask, update_changelog, add_docs, generate_labels, similar_issue và kiểm ticket compliance. | Lệnh mới là extension do operator cài. Như Pi, có thể nhờ chính coding agent viết extension. Không đưa vào core. |
+| Viết mới, không đóng góp vào PR-Agent | Chưa có code. PR-Agent đã có nhiều thứ Pikawatch mới định làm: kiểm quote bằng chứng, gate status theo SHA do các check deterministic quyết định (tắt mặc định), nhớ finding qua các run, resolve thread outdated của bot (GitLab, tắt mặc định), đọc `AGENTS.md` từ default branch. | Chỉ dựng phần khác biệt đã kiểm tra (Unique Attributes). Phần ngang thì học thiết kế của PR-Agent. Milestone 0.1 so trực tiếp trên cùng eval set. |
+
 ### Non-Goals (những thứ cố ý từ chối)
 
 - Không tự viết agent, provider layer hay harness mới.
@@ -412,6 +425,7 @@ Trở thành nền chạy review bot tự host chuẩn mực:
   - Hai run cùng lúc trên một MR, cùng run mode và cùng identity, không đăng duplicate.
   - Chạy nhiều run mode trên cùng một MR có thể đăng duplicate. Hướng dẫn cài khuyên mỗi MR một run mode.
 - Mọi ca false positive hoặc bỏ sót truy được về luật nguồn, sửa bằng file và khóa thành regression test replay trên đúng core.
+- Chạy cùng eval set trên PR-Agent (bản mới nhất lúc đo) và trên Pikawatch. Công bố của cả hai: tỉ lệ false positive, số lỗi bắt được, token và thời gian mỗi run. Đây là số đo để công bố, không có threshold.
 - Adoption gate 1 (operator dùng trên mọi MR) đạt. Đây là điều kiện đóng milestone.
 
 **Milestone 0.2: Measured Stewardship**
