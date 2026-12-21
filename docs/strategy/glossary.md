@@ -34,7 +34,7 @@
 | Sandbox profile | Thiết lập sandbox cho từng loại job, ví dụ engine được mang config nào vào | — |
 | Supervisor | Process bọc ngoài engine để theo dõi và ngắt engine khi cần. Circuit breaker chạy ở đây | — |
 | Forge writer / forge reader | Forge writer là chỗ duy nhất trong core gửi lệnh ghi lên forge. Forge reader gồm các lệnh đọc từ forge: head, diff, file ở default branch, comment bot đã đăng | — |
-| Verb / closed verb list | Verb là một lệnh ghi mà forge writer cho phép. Closed verb list nghĩa là chỉ có đúng `comment`, `resolve`, `status`. Không có approve, merge hay push | — |
+| Verb / closed verb list | Verb là một lệnh ghi mà forge writer cho phép. Closed verb list nghĩa là chỉ có đúng `comment`, `resolve`, `status`, `description` ([ADR-33](../adr/0033-description-verb.md)). Không có approve, merge hay push | — |
 | Shared rule pack | Bộ luật review dùng chung cho nhiều repo. Rule loader nạp nó trước `AGENTS.md` của repo | — |
 | Contract / Finding contract | Contract là định dạng dữ liệu cố định giữa hai phần. Finding contract là định dạng của một nhận xét mà engine trả về | — |
 | Rule loader | Phần của core đọc luật review. Nó chỉ đọc từ default branch, để MR không tự đổi được luật review chính nó | — |

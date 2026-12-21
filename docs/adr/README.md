@@ -8,7 +8,7 @@ Ngày 21/12/2026, từ ngữ của mọi ADR được viết lại để giữ c
 
 ADR 0001–0010 ghi thiết kế của prototype 0.0.1. Prototype này đã bị xóa khỏi working tree ngày 18/12/2026. Các ADR này được giữ làm lịch sử quyết định.
 
-ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày. ADR 0020–0024 ghi quyết định từ lần review macro thứ hai. ADR 0025–0028 ghi quyết định từ lần review thứ ba. ADR 0029–0030 ghi các điểm vượt PR-Agent mà vẫn giữ tinh thần Pi. Mỗi ADR nói rõ nó thay ADR nào.
+ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày. ADR 0020–0024 ghi quyết định từ lần review macro thứ hai. ADR 0025–0028 ghi quyết định từ lần review thứ ba. ADR 0029–0030 ghi các điểm vượt PR-Agent mà vẫn giữ tinh thần Pi. ADR 0031–0034 ghi core value nhiều option và 10 tính năng cốt lõi ngang PR-Agent. Mỗi ADR nói rõ nó thay ADR nào.
 
 | ADR | Tên | Quyết định |
 |---|---|---|
@@ -42,5 +42,9 @@ ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu ti�
 | [0028](0028-steward-author-filter.md) | Steward lọc theo MR author (hanh chốt 21/12/2026) | Steward chỉ chạy trên MR của author có quyền push, bỏ MR từ fork. Patch nằm ngoài evidence rule. Cập nhật nhánh tụt sau chỉ làm ở mức operator. |
 | [0029](0029-verify-by-running-commands.md) | Verify bằng lệnh chạy trong sandbox (hanh chốt 21/12/2026) | Shell chạy `verify.commands` trên MR của tác giả có quyền push, trong sandbox không secret. Finding được quote output do shell ghi. Patch làm đỏ lệnh đang xanh thì bị bỏ. |
 | [0030](0030-engine-session-in-log.md) | Log ghi session của engine (hanh chốt 21/12/2026) | Port Engine trả tham chiếu session. Operator mở lại session bằng lệnh của engine. Ở `ci` và `webhook`, giữ session mặc định tắt. |
+| [0031](0031-many-options-safe-defaults.md) | Nhiều option, mặc định an toàn (hanh chốt 21/12/2026) | thay ADR-13: hành vi có nhiều cách hợp lý thì thành option. Evidence rule, verb list, sandbox, luật từ default branch không thành option nếu không có ADR. |
+| [0032](0032-core-parity-with-pr-agent.md) | Ngang PR-Agent ở 10 tính năng cốt lõi (hanh chốt 21/12/2026) | 10 tính năng phải có ở 0.1. MR lớn được review một phần. Forge reader đọc issue liên kết. |
+| [0033](0033-description-verb.md) | Verb `description` cho Describe (hanh chốt 21/12/2026) | verb thứ 4: ghi vùng có marker trong mô tả MR. Extension `describe` mặc định tắt. |
+| [0034](0034-comment-commands.md) | Lệnh qua comment (hanh chốt 21/12/2026) | `review`, `ask`, `describe` qua comment. `commands.callers` mặc định người có quyền push. |
 
 Thước đo Pi (R1–R9) và quote nguồn ở [`../strategy/pi-audit-report.md`](../strategy/pi-audit-report.md) mục 1.

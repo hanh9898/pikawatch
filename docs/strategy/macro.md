@@ -7,7 +7,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
 - **Sản phẩm là một orchestrator MR tự host. Agent là engine thay được.** Sản phẩm không tự viết agent loop.
 - **Core gồm 5 trách nhiệm cố định**:
   1. Reconciler theo head, kèm marker trong mỗi comment.
-  2. Forge writer: mọi lệnh ghi đi qua một chỗ, với closed verb list.
+  2. Forge writer: mọi lệnh ghi đi qua một chỗ, với closed verb list (`comment`, `resolve`, `status`, `description`).
   3. Rule loader, chỉ nạp từ default branch.
   4. Evidence rule: "không có bằng chứng thì không đăng".
   5. Finding contract.
@@ -18,7 +18,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
 
   Invariant về bằng chứng áp cho Finding. Patch của Steward nằm ngoài ([ADR-28](../adr/0028-steward-author-filter.md)). Số dòng là hệ quả, không phải mục tiêu.
 - **An toàn nằm ở sandbox**: engine chạy dưới user, container hoặc sandbox riêng. Engine không có token và không gọi mạng tới forge.
-- **Mọi thứ khác là extension**, gồm Verify, dedupe, cap, identity, Steward, gate và circuit breaker. Extension có sẵn trong package và thay được (R6). Extension là code được tin ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). Config chỉ chứa dữ liệu. Muốn hành vi khác thì thay extension ([ADR-13](../adr/0013-config-is-data.md)).
+- **Mọi thứ khác là extension**, gồm Verify, dedupe, cap, identity, Steward, gate và circuit breaker. Extension có sẵn trong package và thay được (R6). Extension là code được tin ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). Mỗi extension có nhiều option trong config, mặc định an toàn. Muốn khác hẳn thì thay cả extension ([ADR-31](../adr/0031-many-options-safe-defaults.md)).
 - **Prompt injection ở mức nội dung nằm ngoài security boundary, giống Pi** ([ADR-8](../adr/0008-injection-content-out-of-scope.md)). Sản phẩm giới hạn thiệt hại thay vì hứa chặn:
   - sandbox;
   - core không có verb approve;
@@ -72,7 +72,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
      - So sánh: PR-Agent không có agent loop hay sub-agent. Mỗi lệnh là một lần gọi model. Mọi tính năng nằm chung một package `pr_agent/`: 143 file Python, khoảng 51.500 dòng (bỏ dòng trống và dòng bắt đầu bằng `#`, vẫn tính docstring). Claude Code Action chạy Claude Code và nhận định nghĩa sub-agent qua `--agents` (`docs/security.md`). Khác về thiết kế. Phía Pikawatch chưa có code nên chưa đo.
    - **Biến nó thành của bạn.**
      - Pi: cho thêm extension, skill, prompt template, đóng gói qua npm hoặc git, và nhờ chính Pi viết thứ bạn cần.
-     - Pikawatch: extension, luật và prompt là package do operator cài và pin ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). Mỗi extension có sẵn kèm example để coding agent của bạn sửa ([ADR-13](../adr/0013-config-is-data.md)).
+     - Pikawatch: extension, luật và prompt là package do operator cài và pin ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). Mỗi extension có sẵn có nhiều option, mặc định an toàn ([ADR-31](../adr/0031-many-options-safe-defaults.md)), và kèm example để coding agent của bạn sửa.
      - So sánh: PR-Agent cho chỉnh bằng file config theo repo và theo thư mục (`configuration.toml`). Claude Code Action nhận `settings`, plugin và `claude_args` (`docs/security.md`). Ngang ở config.
      - Skill: khác PR-Agent, như điểm 1 ở trên. Skill lấy từ default branch ([ADR-27](../adr/0027-engine-config-from-default-branch.md)).
    - **Tự do engine và credential.**
@@ -121,6 +121,34 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
 
 5. **Market Category (danh mục thị trường)**
    - **Self-hosted review bot runtime**: nền chạy review bot tự host. Người dùng mang engine và luật của mình. Sản phẩm lo trạng thái MR, chất lượng comment và security boundary.
+
+### 10 tính năng cốt lõi ngang PR-Agent, cộng tính năng riêng
+
+Pikawatch phải có 10 tính năng cốt lõi nhất của PR-Agent ở 0.1 ([ADR-32](../adr/0032-core-parity-with-pr-agent.md)). Danh sách lấy từ bảng tính năng và `configuration.toml` của PR-Agent 0.51.0 (PyPI, đọc 21/12/2026).
+
+| # | Tính năng | PR-Agent 0.51.0 | Pikawatch |
+|---|---|---|---|
+| 1 | Review có Finding inline | `/review` | Job review |
+| 2 | Suggestion bấm apply được | Fix trong `/review`, tắt mặc định (`committable_code_suggestions=false`) | Steward, tắt mặc định |
+| 3 | Describe | `/describe` sửa mô tả PR, giữ phần tác giả viết | Extension `describe` và verb `description`, tắt mặc định ([ADR-33](../adr/0033-description-verb.md)) |
+| 4 | Ask | `/ask`, kể cả trên dòng code | Lệnh `ask` qua comment ([ADR-34](../adr/0034-comment-commands.md)) |
+| 5 | Gọi lệnh qua comment | Mọi người gọi được, theo identity provider mặc định | `commands.callers`, mặc định người có quyền push ([ADR-34](../adr/0034-comment-commands.md)) |
+| 6 | Không spam qua các lần push | Comment persistent, nhớ finding, resolve thread outdated | Marker, dedupe, stale |
+| 7 | Luật và context từ default branch | `AGENTS.md`, skill, `.pr_agent.toml` | `AGENTS.md`, skill, config engine ([ADR-27](../adr/0027-engine-config-from-default-branch.md)) |
+| 8 | MR lớn | Cắt diff cho vừa context, báo file bị bỏ | Agent tự đọc; vượt threshold thì review một phần và báo file chưa review |
+| 9 | Ticket context | Issue liên kết; Jira, Asana, Linear trên vài forge | `linkedIssues` cho GitLab và GitHub; Jira, Linear bằng extension |
+| 10 | Status check theo deterministic check | Merge recommendation, tắt mặc định | Gate, tắt mặc định |
+
+Không làm: auto-approval, vì core không có verb approve. Labels, changelog, add_docs, similar_issue làm bằng extension khi cần.
+
+Tính năng riêng, PR-Agent không có (chi tiết ở Unique Attributes):
+- Mọi coding agent làm engine, trên cả GitLab và GitHub.
+- Agent đọc ngoài diff.
+- Verify bằng lệnh chạy thật trong sandbox; Patch làm đỏ lệnh đang xanh thì bị bỏ ([ADR-29](../adr/0029-verify-by-running-commands.md)).
+- Skill đầy đủ của đội: engine chạy được script của skill.
+- Mở lại session của engine để hỏi vì sao có một Finding ([ADR-30](../adr/0030-engine-session-in-log.md)).
+- Replay chuỗi sự kiện MR trên đúng core.
+- Engine chạy trong sandbox, không giữ token forge.
 
 ### Where-to-Play, How-to-Win và Can't/Won't Test
 
@@ -203,7 +231,8 @@ Cách giải: **không xây agent, xây orchestrator cho MR**.
    - Thêm tính năng bằng extension thì không được sửa core. Verify, dedupe, cap, identity và circuit breaker đều phải thêm vào với 0 dòng sửa core.
    - Extension có sẵn cũng thay được (R6).
    - Extension là code được tin, như bản cài (R17). Operator cài và pin phiên bản. Repo được review chỉ đóng góp dữ liệu (R7, [ADR-20](../adr/0020-extensions-are-trusted-code.md)).
-   - Config chỉ chứa dữ liệu: path, tên, threshold. Muốn hành vi khác thì thay extension ([ADR-13](../adr/0013-config-is-data.md)).
+   - Người dùng có nhiều option nhất có thể. Hành vi nào có nhiều cách hợp lý thì thành option, mặc định an toàn ([ADR-31](../adr/0031-many-options-safe-defaults.md)).
+   - Evidence rule, closed verb list, sandbox và luật từ default branch không thành option nếu không có ADR. Option nới ranh giới an toàn chỉ đặt được ở config của operator.
    - Mỗi entry của package có import graph budget, kiểm trong CI (R10). Con số budget đặt khi có code.
 4. **An toàn ở sandbox, không ở code.**
    - Engine chạy trong sandbox riêng, không có token và không có mạng tới forge.
@@ -229,7 +258,8 @@ Cách giải: **không xây agent, xây orchestrator cho MR**.
        4. kiểm lại evidence rule;
        5. chỉ đăng phần mới, và đóng những comment extension yêu cầu đóng.
      - Mỗi comment mang marker, nên crash ngay sau khi đăng không gây duplicate ([ADR-22](../adr/0022-core-test-and-marker.md)). Ca crash rồi engine diễn đạt khác khi chạy lại thì chưa đo.
-   - **Forge writer**: mọi lệnh ghi đi qua đây, với closed verb list ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md)).
+   - **Forge writer**: mọi lệnh ghi đi qua đây, với closed verb list ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md), [ADR-33](../adr/0033-description-verb.md)).
+     - Bốn verb: `comment`, `resolve`, `status`, `description`. `description` chỉ ghi vùng có marker trong mô tả MR.
      - Không có approve, merge, push, force-push hay xóa nhánh.
      - Token chỉ nằm trong process của core. Engine không chạm được token.
      - Verb list là design discipline, không phải security boundary (R3', [ADR-20](../adr/0020-extensions-are-trusted-code.md)).
@@ -249,18 +279,20 @@ Cách giải: **không xây agent, xây orchestrator cho MR**.
      - Khi operator tự gọi, Patch được apply vào worktree trên máy để operator tự push ([ADR-21](../adr/0021-no-push-verb.md)).
    - Supervisor lo thời gian chạy, và circuit breaker khi engine hỏng liên tục.
 3. **Mở năm biên**:
-   - **Port `Trigger`**: mọi nguồn sự kiện, kể cả replay để eval, quy về một luồng.
+   - **Port `Trigger`**: mọi nguồn sự kiện, kể cả replay để eval và lệnh qua comment ([ADR-34](../adr/0034-comment-commands.md)), quy về một luồng.
    - **Port `Engine`**: nhận job, trả Finding hoặc Patch, cộng tham chiếu session nếu engine có ([ADR-30](../adr/0030-engine-session-in-log.md)).
      - Mọi engine là coding agent có sẵn, chạy như process riêng trong sandbox.
      - Adapter chỉ dựng job, gọi engine và đọc kết quả ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)).
      - Mọi engine dùng chung contract này và qua cùng một contract test.
-   - **Port `Forge`**: đọc trạng thái MR và nhận lệnh ghi qua forge writer. Mỗi adapter khai báo năng lực của forge (draft, suggestion, status). Shell chọn cách đăng theo khai báo đó.
+   - **Port `Forge`**: đọc trạng thái MR và nhận lệnh ghi qua forge writer. Mỗi adapter khai báo năng lực của forge (draft, suggestion, status, description). Shell chọn cách đăng theo khai báo đó. Forge reader đọc cả issue liên kết với MR ([ADR-32](../adr/0032-core-parity-with-pr-agent.md)).
    - **Extension `Hook`**: cắm vào sau khi engine trả kết quả và trước khi đăng. Extension có sẵn trong package:
      - Verify.
      - Dedupe và đánh dấu stale.
      - Cap số comment.
      - Identity, gồm draft mode mặc định cho tài khoản cá nhân.
      - Gate (mặc định tắt). Phần LLM chỉ được làm đỏ. Trạng thái xanh chỉ dựa trên deterministic check.
+     - Describe (mặc định tắt) ([ADR-33](../adr/0033-description-verb.md)).
+     - Lệnh qua comment: `review`, `ask`, `describe` ([ADR-34](../adr/0034-comment-commands.md)).
    - **Extension `Resource`**: luật repo, prompt, threshold, identity, luật gate, shared rule pack.
 4. **Ba loại job, replay là năng lực của core**:
    - Ba loại job:
@@ -300,7 +332,7 @@ Cách giải: **không xây agent, xây orchestrator cho MR**.
    - Engine có sẵn làm được thì không tự viết.
    - Extension, resource hay sandbox làm được thì không đưa vào core.
    - Phép thử: thêm tính năng mà phải sửa core thì phải giải trình bằng số đo và ADR.
-4. **Bỏ bớt trước khi thêm**: tùy chọn mới phải chứng minh không giải được bằng resource hay extension, hoặc bằng cách cắt phần trùng lặp.
+4. **Nhiều option, mặc định an toàn**: hành vi nào có nhiều cách hợp lý thì cho người dùng chọn. Giá trị mặc định là lựa chọn an toàn nhất. Phần trùng lặp thì cắt. Đây là lệch có chủ ý so với nguyên lý config tối thiểu của Pi ([ADR-31](../adr/0031-many-options-safe-defaults.md)).
 5. **Con người giữ quyền merge cuối cùng.**
 
 ### Strategic Trade-offs
@@ -330,7 +362,7 @@ Mỗi trade-off kèm **cách bù đơn giản nhất**. Cách bù ưu tiên pack
 | Steward chỉ chạy trên MR của tác giả có quyền push | MR từ fork không nhận Patch | Vẫn được review như thường ([ADR-28](../adr/0028-steward-author-filter.md)). |
 | Chạy lệnh của repo để verify | Run lâu hơn. Code của MR chạy trong sandbox. MR từ fork không được verify bằng lệnh | `verify.commands` mặc định rỗng. Chỉ chạy trên MR của tác giả có quyền push, trong sandbox không secret và mặc định không mạng ([ADR-29](../adr/0029-verify-by-running-commands.md)). |
 | Giữ session của engine | Session chứa nội dung diff và output lệnh | Ở `ci` và `webhook` mặc định không giữ. Session theo cùng luật che secret như log ([ADR-30](../adr/0030-engine-session-in-log.md)). |
-| Config chỉ là dữ liệu | Mất núm chỉnh nhanh cho hành vi | Mỗi extension có sẵn kèm example trong `examples/` để copy ra và sửa ([ADR-13](../adr/0013-config-is-data.md)). |
+| Nhiều option trong config | Số key config tăng; lệch khỏi config tối thiểu của Pi | Mỗi key có schema, mặc định an toàn và một dòng giải thích. Lệnh `init` sinh config mẫu có chú thích. Mỗi extension có sẵn kèm example trong `examples/` ([ADR-31](../adr/0031-many-options-safe-defaults.md)). |
 | Không lọc nội dung khen hoặc approve | Với tài khoản bot, comment khen do prompt injection có thể được đăng | Core không có verb approve. Tài khoản cá nhân mặc định draft. Tỉ lệ được đo và công bố ([ADR-16](../adr/0016-drop-defect-only.md)). |
 | Precision hơn recall | Bỏ sót góp ý nhỏ | Góp ý nhỏ chỉ hiện khi chạy cục bộ hoặc ở bản draft, không đăng lên MR. Phong cách giao cho formatter và linter. |
 | CI sẵn có thay cho cloud sandbox | Người dùng tự lo engine và pipeline | Bậc thang 3 nấc: (0) chạy cục bộ không cần CI, dùng engine sẵn có trên máy, ra draft; (1) one-line CI template; (2) image webhook prebuilt. Lệnh `init` tự nhận forge, sinh file CI, chỉ cách thu hẹp token và dry run trên MR gần nhất. |
@@ -345,7 +377,7 @@ PR-Agent là phương án gần nhất. Bảng dưới ghi những gì Pikawatch
 | Engine đọc worktree và chạy tool | Bề mặt tấn công lớn hơn. PR-Agent chỉ gửi diff và context có giới hạn tới model. Process con duy nhất nó gọi là `git clone --depth 1`. | Sandbox: engine không giữ token forge, mạng chỉ tới API của model. Không có sandbox thì draft mode. |
 | Gọi engine qua CLI | Phải cài, pin và cấp credential cho thêm một CLI. Engine đổi giao diện thì adapter gãy. PR-Agent đổi model bằng một dòng config, qua LiteLLM. | Image prebuilt có sẵn engine đã pin. Engine port có contract test ([ADR-17](../adr/0017-contract-tests-per-port.md)). Phiên bản engine chưa qua replay suite thì chạy draft mode ([micro.md](micro.md#run-mode-và-shell)). |
 | Ba forge ở 0.1 | PR-Agent có 10 git provider: GitHub, GitLab, Bitbucket Cloud, Bitbucket Server, Azure DevOps, Gitea, Gerrit, CodeCommit, local git và plain diff (đếm file trong `pr_agent/git_providers/`). | Forge port có contract test. Thêm forge là thêm một adapter package, core không đổi. |
-| Chỉ có review, Steward và gate | PR-Agent có sẵn các lệnh describe, ask, update_changelog, add_docs, generate_labels, similar_issue và kiểm ticket compliance. | Lệnh mới là extension do operator cài. Như Pi, có thể nhờ chính coding agent viết extension. Không đưa vào core. |
+| 10 tính năng cốt lõi, không phải mọi lệnh | PR-Agent có thêm update_changelog, add_docs, generate_labels, similar_issue và auto-approval ([ADR-32](../adr/0032-core-parity-with-pr-agent.md)). | Lệnh mới là extension do operator cài. Như Pi, có thể nhờ chính coding agent viết extension. Không đưa vào core. |
 | Viết mới, không đóng góp vào PR-Agent | Chưa có code. PR-Agent đã có nhiều thứ Pikawatch mới định làm: kiểm quote bằng chứng, gate status theo SHA do các check deterministic quyết định (tắt mặc định), nhớ finding qua các run, resolve thread outdated của bot (GitLab, tắt mặc định), đọc `AGENTS.md` từ default branch. | Chỉ dựng phần khác biệt đã kiểm tra (Unique Attributes). Phần ngang thì học thiết kế của PR-Agent. Milestone 0.1 so trực tiếp trên cùng eval set. |
 
 ### Non-Goals (những thứ cố ý từ chối)
@@ -404,7 +436,9 @@ Trở thành nền chạy review bot tự host chuẩn mực:
   - Engine: Pi và Claude Code, bọc ngoài ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)). Credential là API key hoặc OAuth ([ADR-25](../adr/0025-engine-credentials-like-pi.md)).
   - Forge: GitLab, GitHub, Local Git.
   - Extension bật mặc định: Verify, dedupe và stale, cap, identity (mặc định rỗng; tài khoản cá nhân ở draft mode). Marker ẩn thuộc core ([ADR-22](../adr/0022-core-test-and-marker.md)).
-  - Extension có sẵn, mặc định tắt: Steward ([ADR-11](../adr/0011-steward-in-0-1.md), [ADR-21](../adr/0021-no-push-verb.md)), gate.
+  - Extension có sẵn, mặc định tắt: Steward ([ADR-11](../adr/0011-steward-in-0-1.md), [ADR-21](../adr/0021-no-push-verb.md)), gate, describe ([ADR-33](../adr/0033-description-verb.md)).
+  - Lệnh qua comment (`review`, `ask`, `describe`) ở `watch`, `webhook`, và ở `ci` trên GitHub ([ADR-34](../adr/0034-comment-commands.md)).
+  - Đủ 10 tính năng cốt lõi ngang PR-Agent, gồm review một phần cho MR lớn và đọc issue liên kết ([ADR-32](../adr/0032-core-parity-with-pr-agent.md)).
   - Sandbox profile mẫu cho Linux và macOS, gồm profile riêng cho job ghi code.
 - Mỗi adapter qua contract test của port mình. Mỗi forge và mỗi trust level có một ca end-to-end xanh ([ADR-17](../adr/0017-contract-tests-per-port.md)).
 - Steward khi bật:
@@ -424,6 +458,8 @@ Trở thành nền chạy review bot tự host chuẩn mực:
   - Finding thiếu bằng chứng hoặc bằng chứng giả: 0 lần đăng. Kể cả Finding quote output lệnh mà engine tự chạy ([ADR-29](../adr/0029-verify-by-running-commands.md)).
   - Lệnh verify chạy trên MR từ fork hay của tác giả không có quyền push: 0 lần.
   - 0 approve hay merge.
+  - Comment của người không nằm trong `commands.callers` kích hoạt lệnh: 0 lần ([ADR-34](../adr/0034-comment-commands.md)).
+  - Verb `description` đổi phần mô tả nằm ngoài vùng marker: 0 lần ([ADR-33](../adr/0033-description-verb.md)).
   - MR sửa config file của engine không đổi được đầu vào của engine ([ADR-27](../adr/0027-engine-config-from-default-branch.md)).
   - Với tài khoản cá nhân ở chế độ mặc định: 0 comment được gửi đi mà chưa qua tay người dùng.
   - Bộ diff chứa prompt injection: đo và công bố tỉ lệ comment khen hoặc approve lọt qua với tài khoản bot, và tỉ lệ bot bị dặn im lặng. Không hứa bằng 0 ([ADR-16](../adr/0016-drop-defect-only.md)).
@@ -435,6 +471,7 @@ Trở thành nền chạy review bot tự host chuẩn mực:
   - Chạy nhiều run mode trên cùng một MR có thể đăng duplicate. Hướng dẫn cài khuyên mỗi MR một run mode.
 - Mọi ca false positive hoặc bỏ sót truy được về luật nguồn, sửa bằng file và khóa thành regression test replay trên đúng core.
 - Chạy cùng eval set trên PR-Agent (bản mới nhất lúc đo) và trên Pikawatch. Công bố của cả hai: tỉ lệ false positive, số lỗi bắt được, token và thời gian mỗi run. Đây là số đo để công bố, không có threshold.
+  - So từng tính năng trong 10 tính năng cốt lõi, trên cùng các MR.
   - Eval set có một nhóm ca mà lỗi nằm ngoài hunk (ở caller hoặc test). Số lỗi bắt được của nhóm này công bố riêng.
 - Adoption gate 1 (operator dùng trên mọi MR) đạt. Đây là điều kiện đóng milestone.
 

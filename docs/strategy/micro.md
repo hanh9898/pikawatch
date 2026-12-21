@@ -13,9 +13,10 @@
   - `ext` chứa severity, rule ID, fingerprint… Core không đọc `ext`.
 - **Job**: `{ mr: { repo, mr, head, base }, diff, rules, ciLog?, verify? }`. `ciLog` chỉ có ở job Steward. `verify` là output các lệnh verify do shell ghi: `{ name, exitCode, output }[]`. Job không kèm token.
 - **Kết quả của engine**: `{ findings | patch, session? }`. `session` là id hoặc path của session, khi engine có ([ADR-30](../adr/0030-engine-session-in-log.md)).
-- **Plan** (đầu ra sau extension): `{ post: Finding[], resolve: key[], status?: { state, text } }`.
+- **Plan** (đầu ra sau extension): `{ post: Finding[], resolve: key[], status?: { state, text }, replies?: { thread, body }[], description?: string }`. `replies` là câu trả lời của `ask`. `replies` và `description` không phải Finding, nên evidence rule không áp cho chúng.
 - **Hook**: `afterEngine(findings, ctx)` và `beforePublish(plan, ctx)`. `ctx` gồm event, diff, luật, comment đã đăng và resource. Evidence rule chạy lại sau `beforePublish`.
-- **Forge writer**: `comment`, `resolve`, `status`. Đây là closed verb list ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md)).
+- **Forge writer**: `comment`, `resolve`, `status`, `description`. Đây là closed verb list ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md), [ADR-33](../adr/0033-description-verb.md)).
+  - `description` chỉ ghi vùng có marker trong mô tả MR. Phần tác giả viết ngoài vùng đó không đổi. Ở draft mode, nó thành draft comment chứa nội dung đề xuất.
   - Token chỉ nằm trong process của core. Hook chạy trong cùng process nên có quyền ngang core.
   - Verb list ràng buộc extension tử tế. Nó không phải security boundary ([ADR-20](../adr/0020-extensions-are-trusted-code.md)).
 - **Patch**: đầu ra của job Steward. Core không push Patch ([ADR-21](../adr/0021-no-push-verb.md)) và không đọc nội dung Patch. Cách giao Patch tùy trust level:
@@ -26,8 +27,10 @@
   - `ownComments`: dựa vào marker, đọc lại mọi comment bot đã đăng, kể cả comment người dùng đã resolve.
   - `ciLog`: log của pipeline gần nhất trên head. Dùng cho Steward.
   - `assignedMrs`: các MR được giao cho operator. Dùng cho `watch`.
+  - `linkedIssues`: các issue mà MR đóng hoặc liên kết, theo API của GitLab và GitHub. Nội dung issue là đầu vào không được tin ([ADR-32](../adr/0032-core-parity-with-pr-agent.md)).
+  - `canPush(user)`: một user có quyền push vào repo không. Dùng cho `commands.callers: push` ([ADR-34](../adr/0034-comment-commands.md)).
   - `authorCanPush`: MR author có quyền push vào repo và MR không từ fork. Dùng cho Steward ([ADR-28](../adr/0028-steward-author-filter.md)) và lệnh verify ([ADR-29](../adr/0029-verify-by-running-commands.md)).
-- **Capability của forge**: mỗi adapter khai báo `{ draft, suggestion, status }`. Shell chọn cách đăng theo khai báo này.
+- **Capability của forge**: mỗi adapter khai báo `{ draft, suggestion, status, description }`. Shell chọn cách đăng theo khai báo này.
   - Thiếu `draft` thì không có draft mode, và shell báo một dòng.
   - Thiếu `suggestion` thì Patch thành comment kèm diff.
 - **Rule loader**: gộp luật theo thứ tự: shared rule pack → `AGENTS.md` ở gốc (hoặc `rulesPath`) → `AGENTS.md` trong thư mục của file. Khi luật mâu thuẫn, file gần hơn thắng. Mọi file đều đọc từ default branch qua `defaultBranchFile`.
@@ -78,7 +81,10 @@
   - `webhook` queue các run theo key `repo#mr` trong process.
   - Template GitLab CI dùng `resource_group`. Template GitHub Actions dùng `concurrency` theo số PR.
   - Queue chỉ có trong một run mode. Chạy nhiều run mode trên cùng một MR có thể đăng duplicate. Vì vậy hướng dẫn cài khuyên mỗi MR chỉ dùng một run mode.
-- **Threshold diff**: `settings.maxDiffLines`. Vượt threshold thì adapter Engine trả rỗng, và shell báo một dòng "MR quá lớn để review tự động".
+- **MR lớn** ([ADR-32](../adr/0032-core-parity-with-pr-agent.md)): job nhận danh sách file và diff từng file; engine tự đọc phần cần. `settings.maxDiffLines` chỉ để chặn chi phí.
+  - `settings.largeMr: partial | skip`, mặc định `partial`.
+  - `partial`: shell đưa diff theo thứ tự tới threshold. Comment tóm tắt run ghi rõ file nào chưa review.
+  - `skip`: không review, shell báo một dòng "MR quá lớn để review tự động".
 - **Không tự viết retry**: forge lỗi hoặc dính rate limit thì shell báo lỗi rõ và thoát với mã khác 0 để CI hiện đỏ. Run sau nhận ra phần đã đăng qua marker. Nếu engine chạy lại và diễn đạt khác thì có thể duplicate. Ca này chưa đo ([ADR-22](../adr/0022-core-test-and-marker.md)).
 - **Máy CI không giữ cache**: reconciler đọc lại từ forge cả những comment bot đã đăng mà người dùng đã resolve. Nhờ vậy nó không đăng lại thứ người dùng đã gạt đi.
 - **Secret scan trước job**: tùy chọn. Shell gọi công cụ quét có sẵn (ví dụ gitleaks) trên diff. Thấy secret thì không dispatch job.
@@ -109,14 +115,22 @@
   - Trước khi giao Patch, shell apply Patch lên bản sao worktree và chạy lại `verify.commands`. Lệnh nào xanh trước Patch mà đỏ sau Patch thì Patch bị bỏ. Không có `verify.commands` thì Patch kèm một dòng "chưa chạy test" ([ADR-29](../adr/0029-verify-by-running-commands.md)).
   - Cập nhật nhánh đã tụt sau base chỉ có ở trust level operator. Steward cập nhật nhánh `pikawatch/<mr>` trong worktree, operator tự push.
   - Cách giao Patch theo trust level: xem mục [Contract](#contract).
-  - Muốn hành vi khác (chặn theo path, gộp commit…) thì thay extension `steward` ([ADR-13](../adr/0013-config-is-data.md)).
+  - Muốn hành vi khác hẳn (chặn theo path, gộp commit…) thì thêm option hoặc thay extension `steward` ([ADR-31](../adr/0031-many-options-safe-defaults.md)).
+- **Describe**: extension `describe`, mặc định tắt ([ADR-33](../adr/0033-description-verb.md)).
+  - `describe.target: description | comment`, mặc định `description`.
+  - `describe.title: keep | suggest`, mặc định `keep`.
+- **Lệnh qua comment** ([ADR-34](../adr/0034-comment-commands.md)): `review`, `ask <câu hỏi>` (trên MR hoặc trên một dòng code), `describe`.
+  - `commands.prefix`, mặc định `/pikawatch`.
+  - `commands.callers: operator | push | anyone | [username…]`, mặc định `push`. `anyone` chỉ đặt được ở config của operator.
+  - `commands.cap`: số lệnh tối đa mỗi MR, mặc định bật.
+  - Nguồn event: `watch` đọc comment mới trên MR được giao; `webhook` nhận event comment; `ci` chỉ trên GitHub (`issue_comment`), vì GitLab CI không có nguồn pipeline nào từ comment.
 - **Cap**: giới hạn số comment cho mỗi head, mặc định bật. Không có cap thì malicious engine dùng evidence thật vẫn đăng được bao nhiêu comment cũng được.
 - **Circuit breaker**: supervisor bọc engine, ngắt sau N lần lỗi liên tiếp.
 
 ## Core và config
 
 - **Reconciler**: các bước là ingest → bỏ head cũ → đọc lại comment của bot → dispatch job → `afterEngine` → build plan → `beforePublish` → kiểm evidence rule → đăng / resolve / set status → lưu cache.
-- **Config**: `auth.json` nằm ngoài git và giữ credential. `settings.json` gộp config global và config project. Config chỉ chứa dữ liệu: path, tên, threshold, tài khoản, chuỗi identity ([ADR-13](../adr/0013-config-is-data.md)).
+- **Config**: `auth.json` nằm ngoài git và giữ credential. `settings.json` gộp config global và config project. Mỗi extension có nhiều option, mặc định an toàn. Option nới ranh giới an toàn chỉ đặt được ở config global của operator, không đặt được từ config trong repo ([ADR-31](../adr/0031-many-options-safe-defaults.md)).
 - **Log**: JSONL append-only ở shell, đã che secret ([ADR-9](../adr/0009-audit-log-open.md)). Mỗi run ghi lại nguyên lệnh đã gọi engine: lệnh, flag và phiên bản engine.
   - Log ghi tham chiếu session của engine cho mỗi run. Mỗi Finding gắn với run sinh ra nó ([ADR-30](../adr/0030-engine-session-in-log.md)).
   - Ở `local` và `watch`, shell copy session file ra khỏi sandbox, để cạnh log. Ở `ci` và `webhook`, giữ session là tùy chọn, mặc định tắt.
