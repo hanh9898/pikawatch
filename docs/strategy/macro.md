@@ -17,7 +17,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
 - **Injection ở mức nội dung nằm ngoài ranh giới bảo đảm, giống Pi** ([ADR-8](../adr/0008-injection-content-out-of-scope.md)). Sản phẩm giới hạn thiệt hại thay vì hứa chặn: hộp ngoài, lõi không có động từ approve, chế độ nháp mặc định cho tài khoản cá nhân, gate không xanh chỉ vì LLM im lặng.
 - **Quy ước của tài liệu này**:
   - Thân bài dùng lời đơn giản; thuật ngữ chuyên ngành để ở [glossary](glossary.md).
-  - Tên công cụ Pikawatch dùng và phiên bản chỉ ghi ở **Mục 4**. Mục 1 chỉ nêu tên các phương án thay thế.
+  - Tên công cụ Pikawatch dùng và phiên bản chỉ ghi ở **Mục 4**. Mục 1 chỉ nêu tên các phương án thay thế, và Pi làm chuẩn so sánh.
   - Tài liệu này ghi nguyên lý. Trường của hợp đồng chỉ ghi ở [micro.md](micro.md#hợp-đồng); gói và phép thử xóa ở [reference/architecture.md](../reference/architecture.md); quyết định ở [adr/](../adr/README.md).
   - Số đo của prototype để ở [`pi-audit-report.md`](pi-audit-report.md).
 
@@ -36,8 +36,17 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
    - **Action của các hãng engine**: Claude Code Action, Codex trên GitHub. Chạy trong CI nên cần secret hoặc cài app. Trên GitLab, thêm biến CI/CD cần quyền `Maintainer` ([GitLab Docs](https://docs.gitlab.com/user/permissions/), tra 21/12/2026). Người dùng đầu tiên gặp rào này khi thử (21/12/2026). Pikawatch cũng gặp rào này ở `ci` và `webhook`; khác biệt chỉ ở `local` và `watch`.
 
 2. **Unique Attributes (thuộc tính khác biệt thật sự)**
-   - **Engine là coding agent bạn đã có**: agent theo thuê bao, agent mã mở, API key hay model nội bộ. Engine chạy trong worktree như khi bạn dùng nó hằng ngày, không phải một lượt gọi API trên diff. PR-Agent gọi model qua LiteLLM (README nhánh `main`, đọc 21/12/2026).
-   - **Không engine nào được tin**: engine chỉ trả về Finding hoặc Patch, chạy trong hộp ngoài, không cầm token và không tự đăng hay đẩy được gì. Mỗi Finding phải trích một đoạn có thật trong diff hoặc trong tệp ở head, bất kể engine nào sinh ra. Luật này chặn trích dẫn bịa, không chặn nhận định sai ([ADR-23](../adr/0023-evidence-rule-scope.md)).
+
+   Pikawatch lấy đúng các lợi thế Pi có so với các harness khác, rồi áp vào review bot. Nguồn của Pi: [README](https://github.com/earendil-works/pi), [How Pi Works](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/how-pi-works.md) (nhánh `main`, đọc 21/12/2026) và [bài blog của tác giả](https://mariozechner.at/posts/2025-11-30-pi-coding-agent/). Mỗi mục ghi điểm tương ứng của Pi, và so sánh đã tra nếu có.
+
+   - **Lõi tối giản.** Pi có mặc định mạnh nhưng bỏ sub-agent và plan mode. Pikawatch: lõi 5 trách nhiệm, không multi-agent, không kế hoạch ẩn; mọi tính năng khác là extension thay được.
+   - **Biến nó thành của bạn.** Pi cho thêm extension, skill, prompt template, đóng gói qua npm hoặc git, và nhờ chính Pi viết thứ bạn cần. Pikawatch: extension, luật và prompt là gói người vận hành cài và ghim ([ADR-20](../adr/0020-extensions-are-trusted-code.md)); mỗi extension có sẵn kèm bản mẫu để coding agent của bạn sửa ([ADR-13](../adr/0013-config-is-data.md)). PR-Agent cho chỉnh bằng tệp cấu hình theo repo và theo thư mục (`configuration.toml`, đọc 21/12/2026).
+   - **Tự do engine và credential.** Pi dùng được thuê bao, API key, model cục bộ hay endpoint tương thích. Pikawatch: engine là coding agent bạn đã có, chạy trong worktree, với API key, OAuth thuê bao hay model nội bộ. PR-Agent cũng chạy nhiều model qua LiteLLM, nhưng gọi model trên diff, không chạy coding agent (README, đọc 21/12/2026).
+   - **Không chèn gì sau lưng.** Tác giả Pi chê các harness khác chèn ngữ cảnh mà giao diện không hiện ra. Pikawatch: prompt và luật là tệp thuần bạn đọc được; mỗi lượt chạy ghi đầu vào, đầu ra và quyết định của lõi ([ADR-9](../adr/0009-audit-log-open.md)).
+   - **Trạng thái là dữ liệu thuần.** Phiên của Pi là tệp JSONL dạng cây, dựng lại được ngữ cảnh. Pikawatch: forge là nguồn sự thật, comment mang marker, nhật ký là JSONL, và chuỗi sự kiện MR phát lại được trên đúng lõi.
+   - **Một cơ chế, nhiều giao diện.** Các giao diện của Pi (tương tác, print, JSON, RPC, SDK) dùng chung một cơ chế. Pikawatch: một lõi cho `local`, `watch`, `ci`, `webhook` và phát lại. PR-Agent cũng có CLI, GitHub Action, Docker và webhook, nên bề rộng giao diện ngang PR-Agent.
+   - **Không có hệ quyền giả.** Pi không có hệ quyền dựng sẵn; muốn ranh giới thì dùng container hoặc sandbox. Pikawatch: không bộ phân quyền trong tiến trình; engine chạy trong hộp ngoài, không cầm token. Lõi chỉ kiểm ở biên tin cậy: Finding phải trích một đoạn có thật trong diff hoặc tệp ở head ([ADR-23](../adr/0023-evidence-rule-scope.md)).
+   - **Cài đặt ghim phụ thuộc.** Script cài của Pi ghim toàn bộ phụ thuộc và không cần lifecycle script. Pikawatch: mọi đường phát hành ghim phiên bản engine và không chạy lifecycle script ([micro.md](micro.md#cách-phát-hành)).
 
 3. **Value (giá trị trực tiếp cho người dùng)**
    - Đội trên GitLab self-managed, GitHub hoặc cả hai đưa review và chăm sóc MR bằng AI vào hạ tầng riêng.
@@ -48,7 +57,6 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
    - Danh tính do người vận hành cấu hình: tài khoản bot hay cá nhân, có prefix, footer hay trailer hay không. Mặc định rỗng ([ADR-6](../adr/0006-identity-in-settings.md)). PR-Agent cũng đổi được danh tính (`bot_display_name`, `custom_comment_footer`, `include_generated_by_header` trong `configuration.toml`, đọc 21/12/2026).
    - Luật lấy từ `AGENTS.md` và gói luật dùng chung, chỉ ở nhánh mặc định, nên MR sửa luật không đổi được cách bot review chính nó. Ở `ci`, điều này chỉ đúng khi người đẩy được nhánh đã được tin ([ADR-24](../adr/0024-ci-mode-boundary.md)).
    - Với tài khoản cá nhân, bot mặc định để comment ở dạng nháp; bạn đọc rồi bấm gửi.
-   - Lõi nhỏ, đọc hết được: 5 trách nhiệm. Mọi tính năng khác là extension thay được.
 
 4. **Target Customer Characteristics (chân dung người dùng mục tiêu)**
    - Đội 5 đến 150+ người chạy GitLab self-managed (kể cả mạng nội bộ), GitHub hoặc cả hai. Mã nguồn không được qua SaaS bên thứ ba; đội muốn tự chọn và đổi engine.
