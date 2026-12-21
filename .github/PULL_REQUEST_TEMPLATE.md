@@ -2,7 +2,8 @@
 
 ## Macro codes
 
-- Codes this PR serves (`C`, `P`, `D`, `T`, `N`, `I` in `docs/strategy/macro.md`):
+Serves: <!-- codes from docs/strategy/macro.md, for example P3, I13 -->
+
 - Does it touch the core (C1–C5) or change a coded item? If yes, which ADR comes with it?
 - Does every new part pass the deletion test (`docs/reference/architecture.md#deletion-test`)?
 - New feature: is it behind `features.<name>` at `experimental`? How is it turned off, and how is what it wrote to the forge undone?
@@ -13,4 +14,4 @@
 - [ ] No removed code is described as present
 - [ ] ADRs untouched, or a new ADR points at the old one
 - [ ] `CHANGELOG.md` updated for user-visible changes
-- [ ] Commits carry a human `Signed-off-by` (agents never add one; see `CONTRIBUTING.md`)
+- [ ] Agent commits carry `Co-Authored-By` and a session trailer; outside people's commits carry `Signed-off-by` (see `CONTRIBUTING.md`)

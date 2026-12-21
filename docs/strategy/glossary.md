@@ -102,6 +102,9 @@
 | Feature gate, stage | Công tắc `features.<tên>` cho tính năng mới. Stage là `experimental`, `stable` hoặc `deprecated` ([ADR-42](../adr/0042-feature-stages-and-rollback.md)) | Rust feature gate |
 | Stabilization report | Báo cáo để đưa một tính năng lên `stable`: quyết định và chỗ lệch so với ADR, số đo, rollback, tài liệu và contract test ([ADR-42](../adr/0042-feature-stages-and-rollback.md)) | Rust stabilization guide |
 | DCO (Developer Certificate of Origin) | Lời xác nhận người đóng góp có quyền gửi đóng góp đó, ghi bằng dòng `Signed-off-by` trong commit. Chỉ người ký được, agent không ký ([CONTRIBUTING](../../CONTRIBUTING.md)) | Linux kernel, `submitting-patches.rst` |
+| Autonomy | Chế độ Pikawatch tự push, approve, merge mà không cần người, chỉ sau khi mọi cổng máy xanh. Mặc định tắt [ADR-43](../adr/0043-autonomy-mode.md) | — |
+| Cổng máy (machine gate) | Một kiểm tra tự động thay cho bước duyệt của người. Thiếu hay lỗi một cổng thì dừng ở đề xuất (fail closed) ([ADR-43](../adr/0043-autonomy-mode.md), [ADR-44](../adr/0044-autonomous-repo-process.md)) | — |
+| Trailer nguồn gốc | Dòng cuối commit ghi agent nào viết và trong session nào (`Co-Authored-By`, `Agent-Session` hoặc trailer của engine). Thay DCO cho commit do agent viết [ADR-44](../adr/0044-autonomous-repo-process.md) | Git trailer |
 | Tham chiếu session | Id hoặc path của session engine, ghi trong log để operator mở lại ([ADR-30](../adr/0030-engine-session-in-log.md)) | — |
 | Milestone | Mốc phát triển 0.1, 0.2, 0.3. Mỗi milestone chỉ đóng khi đạt các threshold đặt trước | — |
 | Adoption gate | Cửa đo có người dùng thật hay không. Có 3 gate, qua theo thứ tự: operator dùng trên mọi MR, đồng nghiệp tự cài, người ngoài dùng | — |

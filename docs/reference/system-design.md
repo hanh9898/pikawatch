@@ -155,7 +155,7 @@ flowchart LR
 | Config tối thiểu | Nhiều option, mặc định an toàn ([ADR-31](../adr/0031-many-options-safe-defaults.md)) | Lệch có chủ ý (Tenet 4) |
 | Session JSONL dạng cây, fork, export HTML | Log JSONL append-only, tham chiếu session, mở lại bằng `--fork`, transcript HTML ([ADR-30](../adr/0030-engine-session-in-log.md), [ADR-41](../adr/0041-creative-features-51-60.md)) | Giống |
 | `pi-telemetry` | `otel.exporter` dựng từ log ([ADR-35](../adr/0035-next-ten-pr-agent-features.md)) | Giống |
-| Không có permission system; muốn chặt thì tự container hóa | Engine luôn chạy trong sandbox, không giữ token forge. Core không có verb merge, approve, push | Lệch: ranh giới là một phần của sản phẩm (Tenet 1) |
+| Không có permission system; muốn chặt thì tự container hóa | Engine luôn chạy trong sandbox, không giữ token forge. Mặc định không có verb merge, approve, push. Chế độ autonomy bật được ba verb này sau các cổng máy [ADR-43](../adr/0043-autonomy-mode.md) | Lệch: ranh giới là một phần của sản phẩm (T1). Autonomy kéo Pikawatch lại gần Pi về quyền, nhưng giữ sandbox và fail closed |
 | Không có sub-agent, plan mode; nhờ Pi tự viết hoặc cài package | Phản biện, triage, mutation… là extension hoặc adapter, mặc định tắt. Core không có framework multi-agent | Giống |
 | Không có memory ẩn; mọi thứ là file | Học từ phản hồi bằng Patch sửa `AGENTS.md` mà người merge ([ADR-39](../adr/0039-features-41-50.md)) | Giống |
 
@@ -262,7 +262,7 @@ Khi luật mâu thuẫn, file gần hơn thắng. Lệnh `config` in mỗi key k
 
 ## 6. Vòng học: không có memory ẩn
 
-Pi không có memory ẩn. Muốn đổi hành vi thì sửa file. Pikawatch học theo cùng cách: mọi thay đổi luật là một Patch mà con người merge.
+Pi không có memory ẩn. Muốn đổi hành vi thì sửa file. Pikawatch học theo cùng cách: mọi thay đổi luật là một Patch merge vào default branch. Người merge, hoặc khi bật `autonomy.rules: gated`, cổng máy merge: preview luật không xấu đi và engine thứ hai đồng ý [ADR-43](../adr/0043-autonomy-mode.md).
 
 ```mermaid
 flowchart LR
@@ -273,7 +273,7 @@ flowchart LR
   LG --> RC["Lỗi cũ quay lại"]
   DR --> RP["Patch sửa AGENTS.md<br/>steward rules, rules mine"]
   RP --> PV["Preview luật:<br/>replay MR cũ"]
-  PV --> HM{"Người merge?"}
+  PV --> HM{"Người merge, hoặc<br/>cổng autonomy.rules: gated?"}
   HM -->|có| DB["Default branch"]
   HM -->|không| X["Luật không đổi"]
   DB --> RL2["Rule loader"] --> MR
@@ -332,7 +332,7 @@ flowchart LR
 | **G5. Luật và hướng dẫn** | resource, rule loader | 14 ngôn ngữ; 15 mục review tùy chọn; 27 repo settings tổ chức; 28 config theo thư mục; 40 hướng dẫn từng lệnh; 41 hướng dẫn theo glob. Riêng: skill đầy đủ của đội | `AGENTS.md`, skill, prompt template, settings hai cấp | Hành vi nằm trong file. Lệch: chỉ đọc từ default branch |
 | **G6. Review và đầu ra trên MR** | `ext` | 1 review có Finding inline; 3 describe; 4 ask; 10 gate; 16 risk check; 17 labels; 21 tóm tắt từ lần trước; 22 kiểm theo issue; 31 describe có sơ đồ; 33 resolve khi dòng bị sửa; 47 summary dạng thread; 48 score và verdict | Extension móc vào event | Mỗi tính năng là một extension. Xóa đi chỉ mất đúng tính năng đó. Đầu ra trang trí mặc định tắt |
 | **G7. Bằng chứng bằng chạy code** | `box`, shell | 51 tái hiện lỗi bằng test; 52 mutation trên dòng đổi; 58 xung đột ngữ nghĩa giữa MR. Riêng: lệnh verify ([ADR-29](../adr/0029-verify-by-running-commands.md)) | Tool `bash`; containerization (Gondolin, Docker, OpenShell) | Dùng lại test của đội, không tự viết công cụ kiểm. Chạy trong sandbox, chỉ khi tác giả có quyền push |
-| **G8. Steward** | `ext` (`steward`) | 2 suggestion bấm apply; 18 changelog và docs; 49 đồng bộ docs khi API đổi | Tool `edit`, `write` | Core không push. Patch thành suggestion hoặc nhánh trong worktree. Người bấm apply là người duyệt cuối |
+| **G8. Steward** | `ext` (`steward`) | 2 suggestion bấm apply; 18 changelog và docs; 49 đồng bộ docs khi API đổi. Không đánh số: autonomy [ADR-43](../adr/0043-autonomy-mode.md) | Tool `edit`, `write` | Mặc định core không push; Patch thành suggestion hoặc nhánh trong worktree, người bấm apply là người duyệt cuối. Khi bật autonomy, verb `push`, `approve`, `merge` chạy sau các cổng máy và fail closed |
 | **G9. Học và đo** | log, `doctor`, `ext` | 20 observability và thông báo; 42 học từ phản hồi; 43 đo phản hồi thật; 54 calibration; 55 preview luật; 56 rút luật từ review cũ; 57 lỗi cũ quay lại. Riêng: replay trên đúng core | Session JSONL; `pi-telemetry`; "nhờ Pi tự sửa mình" | Không memory ẩn, không DB. Luật đổi qua Patch mà người merge |
 | **G10. Ngoài vòng đời MR** | `ext`, `adapters/trigger` | 45 job theo lịch; 46 issue triage | Tích hợp như `pi-chat` | Mặc định tắt. Ghi lên issue chỉ cho extension `triage` ([ADR-40](../adr/0040-issue-target-for-comment-and-label.md)) |
 | **G11. Vận hành và chuỗi cung ứng** | `app`, `box`, `dist` | 19 custom CA; 37 secret provider; 60 review attestation in-toto. Riêng: engine trong sandbox, không giữ token forge | `auth.json`; cài đặt pin dependency; containerization | Credential của người dùng, ở máy của người dùng. Attestation chỉ nói head đã được review, không nói head không có lỗi |

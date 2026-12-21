@@ -6,7 +6,9 @@ Guidance for agents editing this repository. When pikawatch reviews its own pull
 
 Documentation only. The 0.0.1 prototype code was removed on 2026-12-18 and stays in git history at commit `f7b9289`. Do not add code here.
 
-Exception: `.github/workflows/claude-review.yml` and `.github/workflows/claude.yml` run Claude Code Action to review pull requests and answer `@claude` mentions, until pikawatch can review itself. They are CI configuration, not product code.
+Exception: `.github/workflows/claude-review.yml` and `.github/workflows/claude.yml` run Claude Code Action to review pull requests and answer `@claude` mentions, until pikawatch can review itself. `.github/workflows/docs-check.yml`, `.github/workflows/cross-engine.yml` and `scripts/check_docs.py` are the machine gates of [ADR-44](docs/adr/0044-autonomous-repo-process.md). All five are CI configuration and checks, not product code.
+
+Agents develop this repository without a human in the loop. Gates replace human review; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Rules
 
@@ -16,7 +18,8 @@ Exception: `.github/workflows/claude-review.yml` and `.github/workflows/claude.y
 - A number in the docs carries the measurement that produced it, or is labelled as a target.
 - Write the target, not a state that does not exist. Never describe removed code as present.
 - User-visible doc changes get a line under `Unreleased` in `CHANGELOG.md`.
-- Agents never add `Signed-off-by`. Only a human certifies the Developer Certificate of Origin ([CONTRIBUTING.md](CONTRIBUTING.md)).
+- Agents never add `Signed-off-by`. Agent commits end with `Co-Authored-By` and a session trailer (`Agent-Session:` or the engine's own, such as `Claude-Session:`). Pull request descriptions carry a `Serves:` line with macro codes ([ADR-44](docs/adr/0044-autonomous-repo-process.md)).
+- Open pull requests as ready for review and turn on auto-merge; the gates decide.
 - New ADRs end with a Rollback section ([ADR-42](docs/adr/0042-feature-stages-and-rollback.md)).
 
 ## Macro check
@@ -31,7 +34,9 @@ Exception: `.github/workflows/claude-review.yml` and `.github/workflows/claude.y
 - It adds hidden state, or lets rules change without a human merge (I12).
 - It adds a feature that is not behind `features.<name>` at stage `experimental`, off by default; or it moves a feature to `stable` without a stabilization report covering decisions, measurements, rollback, docs and contract tests (I13, ADR-42).
 - It adds an ADR numbered 42 or later without a Rollback section.
-- A commit written by a human has no `Signed-off-by`, or a commit written by an agent has one.
+- A commit written by an outside person has no `Signed-off-by`, or a commit written by an agent has one or lacks provenance trailers.
+- It weakens a machine gate (`scripts/check_docs.py`, a workflow, a required check) or the Macro check itself without an ADR (I14).
+- It changes a coded item. Return `block` unless a new ADR comes with it and the change keeps the doctrine; the `cross-engine` gate must also agree.
 - Its description names no code it serves. Ask for the codes.
 
 The ADR threshold is in `docs/adr/README.md` under "Khi nào cần ADR".

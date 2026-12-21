@@ -15,7 +15,7 @@
 - **Kết quả của engine**: `{ findings | patch, session? }`. `session` là id hoặc path của session, khi engine có ([ADR-30](../adr/0030-engine-session-in-log.md)).
 - **Plan** (đầu ra sau extension): `{ post: Finding[], resolve: key[], status?: { state, text }, replies?: { thread, body }[], description?: string }`. `replies` là câu trả lời của `ask`. `replies` và `description` không phải Finding, nên evidence rule không áp cho chúng.
 - **Hook**: `afterEngine(findings, ctx)` và `beforePublish(plan, ctx)`. `ctx` gồm event, diff, luật, comment đã đăng và resource. Evidence rule chạy lại sau `beforePublish`.
-- **Forge writer**: `comment`, `resolve`, `status`, `description`, `label`. Đây là closed verb list ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md), [ADR-33](../adr/0033-description-verb.md), [ADR-36](../adr/0036-label-verb.md)).
+- **Forge writer**: `comment`, `resolve`, `status`, `description`, `label`, và khi bật autonomy thêm `push`, `approve`, `merge` ([ADR-43](../adr/0043-autonomy-mode.md)). Đây là closed verb list ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md), [ADR-33](../adr/0033-description-verb.md), [ADR-36](../adr/0036-label-verb.md)).
   - `comment` và `label` có đích `mr` hoặc `issue`. Chỉ extension `triage` dùng được đích `issue`, và chỉ khi `triage.enabled` đặt ở config của operator. Từ 0.3 ([ADR-40](../adr/0040-issue-target-for-comment-and-label.md)).
   - `label` chỉ gắn label trong `labels.allowed` (config của operator) và chỉ gỡ label do chính nó gắn. Ở draft mode, label đề xuất vào draft comment.
   - `description` chỉ ghi vùng có marker trong mô tả MR. Phần tác giả viết ngoài vùng đó không đổi. Ở draft mode, nó thành draft comment chứa nội dung đề xuất.
@@ -36,7 +36,7 @@
   - `newIssues`: issue mới hoặc vừa sửa từ lần quét trước. Dùng cho `triage`, từ 0.3.
   - `canPush(user)`: một user có quyền push vào repo không. Dùng cho `commands.callers: push` ([ADR-34](../adr/0034-comment-commands.md)).
   - `authorCanPush`: MR author có quyền push vào repo và MR không từ fork. Dùng cho Steward ([ADR-28](../adr/0028-steward-author-filter.md)) và lệnh verify ([ADR-29](../adr/0029-verify-by-running-commands.md)).
-- **Capability của forge**: mỗi adapter khai báo `{ draft, suggestion, status, description, label, threadSummary, issue }`. Shell chọn cách đăng theo khai báo này.
+- **Capability của forge**: mỗi adapter khai báo `{ draft, suggestion, status, description, label, threadSummary, issue, push, approve, autoMerge }`. Shell chọn cách đăng theo khai báo này.
   - Thiếu `draft` thì không có draft mode, và shell báo một dòng.
   - Thiếu `suggestion` thì Patch thành comment kèm diff.
 - **Rule loader**: gộp luật theo thứ tự: shared rule pack → `AGENTS.md` của repo settings tổ chức (từ 0.3) → `AGENTS.md` ở gốc (hoặc `rulesPath`) → `AGENTS.md` trong thư mục của file. Khi luật mâu thuẫn, file gần hơn thắng. Mọi file đều đọc từ default branch qua `defaultBranchFile`.
@@ -188,6 +188,12 @@
 
 - **Reconciler**: các bước là ingest → bỏ head cũ → đọc lại comment của bot → dispatch job → `afterEngine` → build plan → `beforePublish` → kiểm evidence rule → đăng / resolve / set status → lưu cache.
 - **Config**: `auth.json` nằm ngoài git và giữ credential. `settings.json` gộp theo thứ tự: config global của operator → repo settings của tổ chức (từ 0.3) → config project → `.pikawatch/settings.json` theo thư mục (từ 0.3). Mỗi extension có nhiều option, mặc định an toàn. Option nới ranh giới an toàn chỉ đặt được ở config global của operator, không đặt được từ config trong repo ([ADR-31](../adr/0031-many-options-safe-defaults.md)).
+- **Autonomy** (từ 0.2, `experimental`, [ADR-43](../adr/0043-autonomy-mode.md)): `autonomy.level: off | push | approve | merge`, mặc định `off`, chỉ đặt ở config global của operator. Cần identity là tài khoản bot.
+  - `push`: commit thường lên source branch của MR hoặc nhánh `pikawatch/*`; không force-push, không push lên default branch hay nhánh protected, không xóa nhánh. Commit có trailer `Pikawatch-Run`.
+  - `merge`: chỉ bật cơ chế tự merge khi pipeline xanh của forge; branch protection là chốt cuối.
+  - Cổng, tất cả phải xanh, fail closed: `authorCanPush` và không fork; check bắt buộc của forge xanh; lệnh verify xanh và Patch không làm đỏ lệnh đang xanh; không còn Finding mở từ `autonomy.blockSeverity`; `autonomy.secondEngine` đồng ý; diff không chạm `risk.sensitivePaths` (`autonomy.sensitivePaths: block | crossEngine`, mặc định `block`).
+  - `autonomy.rules: human | gated`, mặc định `human`. `gated`: Patch sửa `AGENTS.md` tự merge khi preview luật cho thấy false positive không tăng, số lỗi bắt được không giảm, và engine thứ hai đồng ý.
+  - MR được approve hay merge tự động có label `pikawatch:autonomous`. Pipeline trên default branch đỏ vì một commit merge tự động thì Pikawatch mở MR revert.
 - **Feature gate** [ADR-42](../adr/0042-feature-stages-and-rollback.md): mỗi tính năng có stage `experimental | stable | deprecated`. Tính năng `experimental` tắt mặc định, bật bằng `features.<tên>: true`; tính năng có option nới ranh giới thì khóa này chỉ đặt ở config của operator. Core và ranh giới an toàn bắt buộc không qua gate. Log và lệnh `config` ghi stage của từng tính năng đang bật. `deprecated` vẫn chạy, log và `doctor` cảnh báo.
 - **Log**: JSONL append-only ở shell, đã che secret ([ADR-9](../adr/0009-audit-log-open.md)). Mỗi run ghi lại nguyên lệnh đã gọi engine: lệnh, flag và phiên bản engine.
   - Log ghi tham chiếu session của engine cho mỗi run. Mỗi Finding gắn với run sinh ra nó ([ADR-30](../adr/0030-engine-session-in-log.md)).

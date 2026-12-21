@@ -7,7 +7,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
 - **Sản phẩm là một orchestrator MR tự host. Agent là engine thay được.** Sản phẩm không tự viết agent loop.
 - **Core gồm 5 trách nhiệm cố định**:
   1. **C1.** Reconciler theo head, kèm marker trong mỗi comment.
-  2. **C2.** Forge writer: mọi lệnh ghi đi qua một chỗ, với closed verb list (`comment`, `resolve`, `status`, `description`, `label`).
+  2. **C2.** Forge writer: mọi lệnh ghi đi qua một chỗ, với closed verb list (`comment`, `resolve`, `status`, `description`, `label`; thêm `push`, `approve`, `merge` chỉ khi bật autonomy, [ADR-43](../adr/0043-autonomy-mode.md)).
   3. **C3.** Rule loader, chỉ nạp từ default branch.
   4. **C4.** Evidence rule: "không có bằng chứng thì không đăng".
   5. **C5.** Finding contract.
@@ -323,7 +323,7 @@ Cách giải: **không xây agent, xây orchestrator cho MR**.
    - Mỗi entry của package có import graph budget, kiểm trong CI (R10). Con số budget đặt khi có code.
 4. **P4. An toàn ở sandbox, không ở code.**
    - Engine chạy trong sandbox riêng, không có token và không có mạng tới forge.
-   - Core không có verb approve, merge hay push, nên không cần code "cấm".
+   - Khi autonomy tắt (mặc định), core không có verb approve, merge hay push, nên không cần code "cấm". Khi bật, ba verb này chỉ chạy sau các cổng máy, và fail closed [ADR-43](../adr/0043-autonomy-mode.md).
    - Scope của token do operator chọn. Giống Pi, người triển khai tự giới hạn credential (R3''). Tài liệu nói rõ hệ quả và chỉ cách thu hẹp ([ADR-20](../adr/0020-extensions-are-trusted-code.md)).
    - Thời gian chạy và số lần restart do supervisor giới hạn.
    - Chỉ kiểm dữ liệu ở trust boundary: đầu ra của engine và config file. Bên trong core thì tin type, không viết code phòng thủ (R11).
@@ -421,7 +421,7 @@ Cách giải: **không xây agent, xây orchestrator cho MR**.
    - Extension, resource hay sandbox làm được thì không đưa vào core.
    - Phép thử: thêm tính năng mà phải sửa core thì phải giải trình bằng số đo và ADR.
 4. **T4. Nhiều option, mặc định an toàn**: hành vi nào có nhiều cách hợp lý thì cho người dùng chọn. Giá trị mặc định là lựa chọn an toàn nhất. Phần trùng lặp thì cắt. Đây là lệch có chủ ý so với nguyên lý config tối thiểu của Pi ([ADR-31](../adr/0031-many-options-safe-defaults.md)).
-5. **T5. Con người giữ quyền merge cuối cùng.**
+5. **T5. Con người giữ quyền merge cuối cùng, trừ khi operator bật autonomy.** Khi đó các cổng máy và branch protection của forge giữ quyền này [ADR-43](../adr/0043-autonomy-mode.md).
 
 ### Strategic Trade-offs
 
@@ -451,7 +451,7 @@ Mỗi trade-off kèm **cách bù đơn giản nhất**. Cách bù ưu tiên pack
 | Chạy lệnh của repo để verify | Run lâu hơn. Code của MR chạy trong sandbox. MR từ fork không được verify bằng lệnh | `verify.commands` mặc định rỗng. Chỉ chạy trên MR của tác giả có quyền push, trong sandbox không secret và mặc định không mạng ([ADR-29](../adr/0029-verify-by-running-commands.md)). |
 | Giữ session của engine | Session chứa nội dung diff và output lệnh | Ở `ci` và `webhook` mặc định không giữ. Session theo cùng luật che secret như log ([ADR-30](../adr/0030-engine-session-in-log.md)). |
 | Nhiều option trong config | Số key config tăng; lệch khỏi config tối thiểu của Pi | Mỗi key có schema, mặc định an toàn và một dòng giải thích. Lệnh `init` sinh config mẫu có chú thích. Mỗi extension có sẵn kèm example trong `examples/` ([ADR-31](../adr/0031-many-options-safe-defaults.md)). |
-| Không lọc nội dung khen hoặc approve | Với tài khoản bot, comment khen do prompt injection có thể được đăng | Core không có verb approve. Tài khoản cá nhân mặc định draft. Tỉ lệ được đo và công bố ([ADR-16](../adr/0016-drop-defect-only.md)). |
+| Không lọc nội dung khen hoặc approve | Với tài khoản bot, comment khen do prompt injection có thể được đăng. Khi bật autonomy, một lần approve lọt qua thành một lần merge thật [ADR-43](../adr/0043-autonomy-mode.md) | Autonomy mặc định tắt; khi bật phải qua phản biện của engine thứ hai. Tài khoản cá nhân mặc định draft. Tỉ lệ được đo và công bố ([ADR-16](../adr/0016-drop-defect-only.md)). |
 | Precision hơn recall | Bỏ sót góp ý nhỏ | Góp ý nhỏ chỉ hiện khi chạy cục bộ hoặc ở bản draft, không đăng lên MR. Phong cách giao cho formatter và linter. |
 | CI sẵn có thay cho cloud sandbox | Người dùng tự lo engine và pipeline | Bậc thang 3 nấc: (0) chạy cục bộ không cần CI, dùng engine sẵn có trên máy, ra draft; (1) one-line CI template; (2) image webhook prebuilt. Lệnh `init` tự nhận forge, sinh file CI, chỉ cách thu hẹp token và dry run trên MR gần nhất. |
 
@@ -472,7 +472,7 @@ PR-Agent là phương án gần nhất. Bảng dưới ghi những gì Pikawatch
 
 - **N1.** Không tự viết agent, provider layer hay harness mới.
 - **N2.** Không dựng permission system, policy engine hay "chế độ an toàn" trong process.
-- **N3.** Không có verb merge, approve, push, force-push hay xóa nhánh trong core.
+- **N3.** Không có verb force-push hay xóa nhánh trong core. `push`, `approve`, `merge` chỉ có trong chế độ autonomy, mặc định tắt [ADR-43](../adr/0043-autonomy-mode.md).
 - **N4.** Không ép branding, trailer hay AI attribution.
 - **N5.** Không đưa framework multi-agent hay trạng thái plan ẩn vào core.
 - **N6.** Không dựng DB, dashboard ROI hay đo năng suất cá nhân.
@@ -498,8 +498,9 @@ Mỗi dòng gom một nhóm nguyên lý ở trên thành thứ máy hoặc revie
 | I9 | Mỗi sự thật chỉ ghi ở một chỗ: trường contract ở micro, package ở architecture, quyết định ở ADR, bảng tính năng ở macro | P6 | Review bot | Ngay |
 | I10 | Mọi quyết định của core tái tạo được từ chuỗi sự kiện | P2, P5, D8 | Replay test | Có code |
 | I11 | Code của MR chỉ chạy trong sandbox, và chỉ khi `authorCanPush` | P4, T1 ([ADR-28](../adr/0028-steward-author-filter.md), [ADR-29](../adr/0029-verify-by-running-commands.md)) | Ca Tier 0 với MR từ fork | Có code |
-| I12 | Không có memory ẩn: trạng thái nằm trong file đọc được (log, `AGENTS.md`, marker trên forge), luật chỉ đổi khi người merge | D7, N5, N6 | Review bot | Ngay |
+| I12 | Không có memory ẩn: trạng thái nằm trong file đọc được (log, `AGENTS.md`, marker trên forge). Luật chỉ đổi qua merge vào default branch, do người hoặc qua cổng `autonomy.rules: gated` [ADR-43](../adr/0043-autonomy-mode.md) | D7, N5, N6 | Review bot | Ngay |
 | I13 | Tính năng mới vào ở stage `experimental`, tắt mặc định; lên `stable` cần stabilization report có số đo và rollback | T2, T4 ([ADR-42](../adr/0042-feature-stages-and-rollback.md)) | Review bot | Ngay |
+| I14 | Hành động autonomy (push, approve, merge, đổi luật) chỉ xảy ra khi mọi cổng máy xanh, gồm phản biện của một engine khác; thiếu hay lỗi một cổng thì dừng ở đề xuất | T1, T5 ([ADR-43](../adr/0043-autonomy-mode.md), [ADR-44](../adr/0044-autonomous-repo-process.md)) | Ca Tier 0 không có engine thứ hai; required check của repo này | Có code; repo này: ngay |
 
 ### Kiến trúc (tóm tắt)
 
@@ -613,6 +614,7 @@ Trở thành nền chạy review bot tự host chuẩn mực:
   - Preview luật đăng comment lên MR cũ: 0 lần. Luật của MR dùng để review chính MR đó: 0 lần.
   - Tỉ lệ Finding tái hiện được và tỉ lệ mutant còn sống được 👍: đo và công bố theo từng engine.
 - Tỉ lệ bot bị dặn im lặng giảm qua các vòng, đo trên bộ diff chứa prompt injection ([ADR-8](../adr/0008-injection-content-out-of-scope.md)).
+- Chế độ autonomy ở stage `experimental`: `push`, `approve`, `merge` sau 6 cổng máy, gồm phản biện của engine thứ hai [ADR-43](../adr/0043-autonomy-mode.md). Thiếu engine thứ hai mà vẫn approve hay merge: 0 lần. Push lên default branch hay nhánh protected, force-push, merge bỏ qua branch protection: 0 lần. Tỉ lệ injection lọt qua cổng phản biện: đo và công bố trước khi lên `stable`.
 
 **Milestone 0.3: Composable Team Governance**
 *Shared rule pack. Đổi model, engine hay forge không gãy kỷ luật.*
@@ -669,7 +671,7 @@ Một người phát triển và vận hành trên nguồn lực cá nhân: GitH
    - **GitHub demo và PR trong fork**: kiểm port Forge GitHub trong đúng trust boundary của fork.
    - **Đóng góp open source thật**: chạy cục bộ hoặc chỉ đọc trước khi mở PR sang upstream.
 
-**Rà lệch hướng ở mỗi mốc 0.x**: đối chiếu bảng bất biến (I1–I13) với [pi-audit-report.md](pi-audit-report.md) và với code thật. Bất biến nào không còn đúng thì viết ADR mới, không sửa thẳng bảng.
+**Rà lệch hướng ở mỗi mốc 0.x**: đối chiếu bảng bất biến (I1–I14) với [pi-audit-report.md](pi-audit-report.md) và với code thật. Bất biến nào không còn đúng thì viết ADR mới, không sửa thẳng bảng.
 
 ---
 
