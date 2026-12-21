@@ -11,7 +11,7 @@
   - Với `scope: mr`, `evidence` phải có trong diff, và `path` là file chứa quote đó ([ADR-23](../adr/0023-evidence-rule-scope.md)).
   - Evidence rule chặn quote không có thật. Nó không chặn nhận định sai.
   - `ext` chứa severity, rule ID, fingerprint… Core không đọc `ext`.
-- **Job**: `{ mr: { repo, mr, head, base }, diff, rules, ciLog?, verify? }`. `ciLog` có ở job Steward, và ở job review khi pipeline trên head đã xong ([ADR-37](../adr/0037-pr-agent-features-21-30.md)). `ciArtifacts` là các file trong `ci.artifacts`. `verify` là output các lệnh verify do shell ghi: `{ name, exitCode, output }[]`. Job không kèm token.
+- **Job**: `{ mr: { repo, mr, head, base }, diff, commits, rules, ciLog?, verify? }`. `commits` là sha và message của MR, giới hạn bằng `review.commitMessages`; đầu vào không được tin ([ADR-38](../adr/0038-pr-agent-features-31-40.md)). `ciLog` có ở job Steward, và ở job review khi pipeline trên head đã xong ([ADR-37](../adr/0037-pr-agent-features-21-30.md)). `ciArtifacts` là các file trong `ci.artifacts`. `verify` là output các lệnh verify do shell ghi: `{ name, exitCode, output }[]`. Job không kèm token.
 - **Kết quả của engine**: `{ findings | patch, session? }`. `session` là id hoặc path của session, khi engine có ([ADR-30](../adr/0030-engine-session-in-log.md)).
 - **Plan** (đầu ra sau extension): `{ post: Finding[], resolve: key[], status?: { state, text }, replies?: { thread, body }[], description?: string }`. `replies` là câu trả lời của `ask`. `replies` và `description` không phải Finding, nên evidence rule không áp cho chúng.
 - **Hook**: `afterEngine(findings, ctx)` và `beforePublish(plan, ctx)`. `ctx` gồm event, diff, luật, comment đã đăng và resource. Evidence rule chạy lại sau `beforePublish`.
@@ -85,6 +85,9 @@
 - **Review trước khi push** ([ADR-37](../adr/0037-pr-agent-features-21-30.md)): `pikawatch review --diff <file|->` và `pikawatch review --worktree`. Không cần forge token, in ra terminal, không đăng. Luật đọc từ ref default branch trên máy (ví dụ `origin/HEAD`). Trust level operator. Mẫu pre-push hook nằm trong `dist/`.
 - **Báo tiến độ và lỗi** ([ADR-37](../adr/0037-pr-agent-features-21-30.md)): `report.progress` (mặc định `true`) set status `pending`, context `pikawatch/run`. `report.failure: comment | none`, mặc định `comment`, lý do lấy từ danh sách cố định: timeout, engine lỗi, forge giới hạn, MR quá lớn. `report.errorDetails` mặc định `false`, chỉ đặt ở config của operator.
 - **Context ngoài repo** (từ 0.3, [ADR-37](../adr/0037-pr-agent-features-21-30.md)): `context.submodules` mặc định `false`. `context.repos` là allowlist ở config operator. Shell clone bằng token của nó vào sandbox, chỉ đọc. Diff đổi con trỏ submodule được mở rộng thành diff giữa hai commit.
+- **Webhook** ([ADR-38](../adr/0038-pr-agent-features-31-40.md)): từ chối request không qua xác thực. GitLab: so `X-Gitlab-Token` theo thời gian hằng. GitHub: HMAC SHA-256 ở `X-Hub-Signature-256`. Thiếu secret thì không khởi động. Body giới hạn bằng `webhook.maxBodyBytes`. Event chỉ cho biết MR nào cần xem; head và trạng thái đọc lại từ forge.
+- **Chỉnh engine** ([ADR-38](../adr/0038-pr-agent-features-31-40.md)): `engine.thinking`, `engine.timeout`, `engine.args`. Adapter truyền xuống cờ tương ứng của engine.
+- **Secret provider** (từ 0.3, [ADR-38](../adr/0038-pr-agent-features-31-40.md)): `secrets.provider: file | env | vault | aws | gcp`, mặc định `file`. Chỉ đặt ở config của operator.
 - **Phiên bản engine**: adapter đọc phiên bản engine khi khởi động. Nếu phiên bản chưa qua replay suite, shell báo một dòng và chạy ở draft mode. Image cho `ci` và `webhook` pin phiên bản.
 - **Thử luật trên máy**: `--rules <file>` bọc forge reader để `defaultBranchFile` trả về file trên máy. Không sửa core.
 - **Tuần tự theo MR**:
@@ -95,7 +98,7 @@
   - `settings.largeMr: partial | skip`, mặc định `partial`.
   - `partial`: shell đưa diff theo thứ tự tới threshold. Comment tóm tắt run ghi rõ file nào chưa review.
   - `skip`: không review, shell báo một dòng "MR quá lớn để review tự động".
-- **Không tự viết retry**: forge lỗi hoặc dính rate limit thì shell báo lỗi rõ và thoát với mã khác 0 để CI hiện đỏ. Run sau nhận ra phần đã đăng qua marker. Nếu engine chạy lại và diễn đạt khác thì có thể duplicate. Ca này chưa đo ([ADR-22](../adr/0022-core-test-and-marker.md)).
+- **Retry** ([ADR-38](../adr/0038-pr-agent-features-31-40.md)): lỗi model (429, 5xx) dùng retry của engine nếu có; nếu không, shell chạy lại job theo `engine.retries` và chờ theo `Retry-After` khi engine báo. Forge không có retry: forge lỗi hoặc dính rate limit thì shell báo lỗi rõ và thoát với mã khác 0 để CI hiện đỏ. Run sau nhận ra phần đã đăng qua marker. Nếu engine chạy lại và diễn đạt khác thì có thể duplicate. Ca này chưa đo ([ADR-22](../adr/0022-core-test-and-marker.md)).
 - **Máy CI không giữ cache**: reconciler đọc lại từ forge cả những comment bot đã đăng mà người dùng đã resolve. Nhờ vậy nó không đăng lại thứ người dùng đã gạt đi.
 - **Secret scan trước job**: tùy chọn. Shell gọi công cụ quét có sẵn (ví dụ gitleaks) trên diff. Thấy secret thì không dispatch job.
 - **Chi phí**: engine in số token ra stderr dạng JSON một dòng. Shell ghi số này vào log. `pikawatch doctor` cộng tổng.
@@ -135,12 +138,17 @@
   - Mục `ticket` (kiểm theo issue liên kết) chỉ chạy khi MR có issue liên kết ([ADR-37](../adr/0037-pr-agent-features-21-30.md)).
   - `summary.sinceLast`, mặc định `true`: comment tóm tắt run có mục đã sửa, quay lại, còn mở, mới, dựng từ marker ([ADR-37](../adr/0037-pr-agent-features-21-30.md)).
   - `review.waitForCi`, mặc định `false`.
+  - `review.scope` có thêm `perCommit` từ 0.2 ([ADR-38](../adr/0038-pr-agent-features-31-40.md)).
+  - `review.instructions` và `commands.<lệnh>.instructions`: vài dòng thêm vào prompt của lệnh, đọc từ default branch ([ADR-38](../adr/0038-pr-agent-features-31-40.md)).
+  - `stale.mode: rerun | lineChanged | both`, mặc định `rerun`. `lineChanged` resolve thread của bot khi chính dòng đó bị sửa, không gọi model ([ADR-38](../adr/0038-pr-agent-features-31-40.md)).
 - **Risk check**: extension `risk`, mặc định bật, không gọi model ([ADR-35](../adr/0035-next-ten-pr-agent-features.md)). Gắn cờ `risk.sensitivePaths` và kiểu thay đổi rủi ro: file CI, lockfile, migration, xóa test. Kết quả vào comment tóm tắt run và làm đầu vào cho gate.
 - **Labels**: extension `labels`, mặc định tắt, từ 0.2 ([ADR-36](../adr/0036-label-verb.md)). `labels.allowed` (config của operator), `labels.kinds: [effort, security, custom]`.
 - **Describe**: extension `describe`, mặc định tắt ([ADR-33](../adr/0033-description-verb.md)).
   - `describe.target: description | comment`, mặc định `description`.
   - `describe.title: keep | suggest`, mặc định `keep`.
+  - `describe.diagram` (mermaid) và `describe.walkthrough`, mặc định `true` ([ADR-38](../adr/0038-pr-agent-features-31-40.md)).
 - **Lệnh qua comment** ([ADR-34](../adr/0034-comment-commands.md)): `review`, `ask <câu hỏi>` (trên MR hoặc trên một dòng code), `describe`, `config`, `help` ([ADR-37](../adr/0037-pr-agent-features-21-30.md)). `config` in config đang có hiệu lực kèm nguồn của từng key; key của config operator chỉ hiện tên.
+  - `ask.history: session | text | none`, mặc định `session`: câu hỏi tiếp theo trong thread mở lại session engine của câu trước. Không có session (luôn vậy ở `ci`) thì đưa văn bản hỏi đáp trước vào job ([ADR-38](../adr/0038-pr-agent-features-31-40.md)).
   - `commands.prefix`, mặc định `/pikawatch`.
   - `commands.callers: operator | push | anyone | [username…]`, mặc định `push`. `anyone` chỉ đặt được ở config của operator.
   - `commands.cap`: số lệnh tối đa mỗi MR, mặc định bật.
