@@ -8,7 +8,7 @@ Ngày 21/12/2026, từ ngữ của mọi ADR được viết lại để giữ c
 
 ADR 0001–0010 ghi thiết kế của prototype 0.0.1. Prototype này đã bị xóa khỏi working tree ngày 18/12/2026. Các ADR này được giữ làm lịch sử quyết định.
 
-ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày. ADR 0020–0024 ghi quyết định từ lần review macro thứ hai. ADR 0025–0028 ghi quyết định từ lần review thứ ba. ADR 0029–0030 ghi các điểm vượt PR-Agent mà vẫn giữ tinh thần Pi. ADR 0031–0034 ghi core value nhiều option và 10 tính năng cốt lõi ngang PR-Agent. ADR 0035–0036 ghi thêm 9 tính năng của PR-Agent. Mỗi ADR nói rõ nó thay ADR nào.
+ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày. ADR 0020–0024 ghi quyết định từ lần review macro thứ hai. ADR 0025–0028 ghi quyết định từ lần review thứ ba. ADR 0029–0030 ghi các điểm vượt PR-Agent mà vẫn giữ tinh thần Pi. ADR 0031–0034 ghi core value nhiều option và 10 tính năng cốt lõi ngang PR-Agent. ADR 0035–0037 ghi thêm 19 tính năng của PR-Agent. Mỗi ADR nói rõ nó thay ADR nào.
 
 | ADR | Tên | Quyết định |
 |---|---|---|
@@ -48,5 +48,6 @@ ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu ti�
 | [0034](0034-comment-commands.md) | Lệnh qua comment (hanh chốt 21/12/2026) | `review`, `ask`, `describe` qua comment. `commands.callers` mặc định người có quyền push. |
 | [0035](0035-next-ten-pr-agent-features.md) | Thêm 9 tính năng của PR-Agent (hanh chốt 21/12/2026) | 0.1: bộ lọc bỏ qua, incremental review, ngôn ngữ, mục review, risk check, custom CA. 0.2: labels, changelog và docs qua Steward, observability. Không làm routing model. |
 | [0036](0036-label-verb.md) | Verb `label` (hanh chốt 21/12/2026) | verb thứ 5, chỉ gắn label trong `labels.allowed`, chỉ gỡ label của chính nó. Extension mặc định tắt. |
+| [0037](0037-pr-agent-features-21-30.md) | Thêm 10 tính năng của PR-Agent, số 21–30 (hanh chốt 21/12/2026) | 0.1: tóm tắt từ lần trước, kiểm theo issue, review đọc log CI, review trước khi push, chọn sự kiện, báo tiến độ và lỗi, lệnh `config` và `help`. 0.3: repo settings của tổ chức, config theo thư mục, submodule và repo anh em. |
 
 Thước đo Pi (R1–R9) và quote nguồn ở [`../strategy/pi-audit-report.md`](../strategy/pi-audit-report.md) mục 1.
