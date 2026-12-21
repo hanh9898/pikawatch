@@ -8,7 +8,7 @@ Ngày 21/12/2026, từ ngữ của mọi ADR được viết lại để giữ c
 
 ADR 0001–0010 ghi thiết kế của prototype 0.0.1. Prototype này đã bị xóa khỏi working tree ngày 18/12/2026. Các ADR này được giữ làm lịch sử quyết định.
 
-ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày. ADR 0020–0024 ghi quyết định từ lần review macro thứ hai. ADR 0025–0028 ghi quyết định từ lần review thứ ba. ADR 0029–0030 ghi các điểm vượt PR-Agent mà vẫn giữ tinh thần Pi. ADR 0031–0034 ghi core value nhiều option và 10 tính năng cốt lõi ngang PR-Agent. ADR 0035–0038 ghi thêm 28 tính năng của PR-Agent. ADR 0039–0040 ghi thêm 10 tính năng từ PR-Agent, GitLab Duo, Claude Code Action và Backlog.com. Mỗi ADR nói rõ nó thay ADR nào.
+ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày. ADR 0020–0024 ghi quyết định từ lần review macro thứ hai. ADR 0025–0028 ghi quyết định từ lần review thứ ba. ADR 0029–0030 ghi các điểm vượt PR-Agent mà vẫn giữ tinh thần Pi. ADR 0031–0034 ghi core value nhiều option và 10 tính năng cốt lõi ngang PR-Agent. ADR 0035–0038 ghi thêm 28 tính năng của PR-Agent. ADR 0039–0040 ghi thêm 10 tính năng từ PR-Agent, GitLab Duo, Claude Code Action và Backlog.com. ADR 0041 ghi 10 tính năng sáng tạo. Mỗi ADR nói rõ nó thay ADR nào.
 
 | ADR | Tên | Quyết định |
 |---|---|---|
@@ -52,5 +52,6 @@ ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu ti�
 | [0038](0038-pr-agent-features-31-40.md) | Thêm 9 tính năng của PR-Agent, số 31–40 (hanh chốt 21/12/2026) | `webhook` phải xác thực event. 0.1: ask nhớ hội thoại, resolve khi dòng bị sửa, describe có sơ đồ, commit message, chỉnh engine, hướng dẫn từng lệnh. 0.2: review từng commit. 0.3: secret provider. |
 | [0039](0039-features-41-50.md) | Thêm 10 tính năng, số 41–50 (hanh chốt 21/12/2026) | 0.1: hướng dẫn theo glob, đo phản hồi thật, xuất `json` và `codequality`, summary dạng thread, score và verdict từ model, ticket từ Backlog.com. 0.2: học từ phản hồi qua Patch `AGENTS.md`, job theo lịch, đồng bộ docs, `sarif`. 0.3: issue triage. |
 | [0040](0040-issue-target-for-comment-and-label.md) | Verb `comment` và `label` chạm được issue, chỉ cho extension `triage` (hanh chốt 21/12/2026) | Không thêm verb. Đích `issue` mặc định tắt, chỉ bật ở config của operator. |
+| [0041](0041-creative-features-51-60.md) | Thêm 10 tính năng sáng tạo, số 51–60 (hanh chốt 21/12/2026) | 0.1: phản biện trước khi đăng, transcript HTML. 0.2: tái hiện lỗi bằng test, mutation, calibration, preview luật, rút luật từ review cũ, lỗi cũ quay lại. 0.3: xung đột giữa MR, attestation in-toto. |
 
 Thước đo Pi (R1–R9) và quote nguồn ở [`../strategy/pi-audit-report.md`](../strategy/pi-audit-report.md) mục 1.
