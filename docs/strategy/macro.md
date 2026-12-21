@@ -2,6 +2,12 @@
 
 > **Tài liệu thiết kế.** Repo này chỉ còn tài liệu. Prototype 0.0.1 đã bị xóa khỏi working tree ngày 18/12/2026 và còn trong git history ở commit `f7b9289`. Các mốc 0.1, 0.2, 0.3 là đích, không phải trạng thái hiện tại.
 
+Ghi chú phiên bản (21/12/2026):
+- Sửa theo phỏng vấn người dùng đầu tiên ngày 21/12/2026 ([ADR-11](../adr/0011-steward-in-0-1.md), [ADR-12](../adr/0012-run-modes-and-agent-engines-in-0-1.md)):
+  - Nút thắt đổi từ "comment đủ sạch" sang "chạy bằng engine và danh tính của người dùng, chỉ cần quyền `Developer`". Comment sạch vẫn là bất biến của lõi.
+  - Steward lên mốc 0.1; bốn chế độ chạy và coding agent làm engine đều có ở 0.1.
+  - Thêm PR-Agent và action của các hãng engine vào phương án thay thế; thêm các cửa chấp nhận vào Mục 5.
+
 Ghi chú phiên bản (18/12/2026):
 - Bản này là bản mục tiêu, viết theo tinh thần Pi: thước đo trích nguồn, phép thử xóa, và chỉ ghi đích đến cùng luật, không mô tả trạng thái hiện tại. Số đo của prototype để ở [`pi-audit-report.md`](pi-audit-report.md). Bản trước nằm ngoài repo.
 - **Sản phẩm là một bộ điều phối MR tự host. Agent là engine thay được.** Sản phẩm không tự viết vòng lặp agent.
@@ -13,7 +19,7 @@ Ghi chú phiên bản (18/12/2026):
   5. Hợp đồng Finding tối thiểu.
 - **Phép thử lõi**: xóa hết extension có sẵn mà vẫn giữ 4 bất biến — không trùng, không lỗi thời, không đăng thiếu bằng chứng, không đăng sai head. Số dòng là hệ quả, không phải mục tiêu.
 - **An toàn nằm ở hộp ngoài**: engine chạy dưới user, container hoặc sandbox riêng, không có token, không gọi mạng tới forge.
-- **Mọi thứ khác là extension**, gồm Verify, dedupe, cap, danh tính, lọc nội dung không phải lỗi, gate và bộ ngắt. Extension có sẵn trong gói và thay được (R6).
+- **Mọi thứ khác là extension**, gồm Verify, dedupe, cap, danh tính, lọc nội dung không phải lỗi, Steward, gate và bộ ngắt. Extension có sẵn trong gói và thay được (R6).
 - **Injection ở mức nội dung nằm ngoài ranh giới bảo đảm, giống Pi** ([ADR-8](../adr/0008-injection-content-out-of-scope.md)). Sản phẩm giới hạn thiệt hại thay vì hứa chặn: hộp ngoài, chế độ nháp mặc định cho tài khoản cá nhân, lọc nội dung không phải lỗi, gate không xanh chỉ vì LLM im lặng.
 - **Quyết định của hanh ngày 18/12/2026** (chi tiết ở [adr/](../adr/README.md)):
   - Gate là extension có sẵn, bật/tắt được, mặc định tắt.
@@ -22,6 +28,10 @@ Ghi chú phiên bản (18/12/2026):
   - Danh mục thị trường là "Self-hosted review bot runtime".
   - Dùng marker ẩn, mặc định bật.
   - Injection ở mức nội dung xử lý theo hai lớp như Pi; tài khoản cá nhân mặc định đăng ở dạng nháp.
+- **Quyết định của hanh ngày 21/12/2026**:
+  - Steward có từ 0.1, mặc định tắt; phạm vi và cách xử lý tệp nhạy cảm do cấu hình quyết, mặc định an toàn ([ADR-11](../adr/0011-steward-in-0-1.md)).
+  - Bốn chế độ chạy, coding agent làm engine, API key và OAuth đều có ở 0.1 ([ADR-12](../adr/0012-run-modes-and-agent-engines-in-0-1.md)).
+  - Mọi chính sách cấu hình được; mặc định phải an toàn cho người ngoài chạy không đọc tài liệu.
 - **Quy ước của tài liệu này**:
   - Thân bài dùng lời đơn giản; thuật ngữ chuyên ngành để ở [glossary](glossary.md).
   - Tên công cụ và phiên bản chỉ ghi ở **Mục 5**.
@@ -39,16 +49,18 @@ Ghi chú phiên bản (18/12/2026):
    - **CodeRabbit**: SaaS tính phí theo lượt; bản tự host chỉ có ở gói Enterprise.
    - **Claude Ship**: bản cloud trên GitHub của Anthropic, hoặc lệnh `/ship`, `/steward` chạy trong phiên cá nhân.
    - **Công cụ sẵn của forge**: GitLab Duo, GitHub Copilot Code Review.
+   - **PR-Agent (Qodo)**: mã mở, tự host được. Đây là phương án gần nhất. Cần so sánh trực tiếp ba điểm ở bảng Can't/Won't [chưa tra].
+   - **Action của các hãng engine**: Claude Code Action, Codex trên GitHub. Cần cài app hoặc cấu hình mà quyền `Developer` thường không làm được (người dùng đầu tiên gặp khi thử, 21/12/2026).
 
 2. **Unique Attributes (thuộc tính khác biệt thật sự)**
-   - **Giữ trạng thái của MR, không giữ phiên chat**:
-     - Mỗi lần push, hệ thống đối chiếu lại với những gì đã đăng: giữ, đóng hoặc bỏ qua.
-     - Sự kiện lặp, đến muộn hay crash giữa chừng đều không sinh comment trùng.
-   - **Engine nào cũng cắm được, và không engine nào được tin**: agent mã mở chạy bằng API key hoặc model nội bộ, hoặc coding agent người dùng đã trả thuê bao. Engine chỉ trả về Finding; nó không cầm token và không tự đăng được gì.
+   - **Engine là coding agent bạn đã có**: Claude Code theo thuê bao, pi, omp, hoặc agent mã mở chạy bằng API key hay model nội bộ. Engine chạy trong worktree như khi bạn dùng nó hằng ngày, không phải một lượt gọi API trên diff.
+   - **Chạy chỉ với quyền `Developer`**, ở bốn chế độ: gọi tay trên máy, chạy nền trên máy, trong CI, hoặc webhook cho cả đội. Không cần cài app, không cần Admin.
+   - **Không engine nào được tin**: engine chỉ trả về Finding hoặc Patch; nó không cầm token và không tự đăng hay đẩy được gì.
    - **Không có bằng chứng thì không đăng**: mỗi Finding phải trích đúng đoạn mã trong diff. Finding thiếu bằng chứng hoặc bằng chứng giả bị chặn, bất kể engine nào sinh ra.
    - **Nội dung MR là đầu vào không tin được**: luật chỉ lấy từ nhánh mặc định, nên một MR sửa luật không thể đổi cách bot review chính nó.
    - **Lõi nhỏ, đọc hết trong một buổi**: 5 trách nhiệm. Mọi tính năng khác là extension thay được.
-   - **Danh tính do người dùng quyết**: tài khoản bot hay cá nhân, có prefix, footer hay trailer hay không. Mặc định không để lại dấu vết hiển thị nào.
+   - **Danh tính do người vận hành cấu hình**: tài khoản bot hay cá nhân, có prefix, footer hay trailer hay không. Mặc định rỗng ([ADR-6](../adr/0006-identity-in-settings.md)); người vận hành chịu trách nhiệm tuân theo yêu cầu công khai của từng dự án.
+   - **Giữ trạng thái của MR, không giữ phiên chat**: sự kiện lặp, đến muộn hay crash giữa chừng không sinh comment trùng. Đây là bất biến của lõi, cần cho ba chế độ tự chạy, không phải lý do chính để chọn sản phẩm.
    - **Không nói thay bạn khi chưa được bạn xem**: với tài khoản cá nhân, bot mặc định chỉ để comment ở dạng nháp review trên forge; bạn đọc rồi bấm gửi.
    - **Dùng luật sẵn có trong repo** (`AGENTS.md`, `CLAUDE.md` và luật theo đường dẫn), không cần Web UI riêng.
 
@@ -69,9 +81,9 @@ Ghi chú phiên bản (18/12/2026):
 
 ### Where-to-Play, How-to-Win và Can't/Won't Test
 
-- **Where-to-Play**: kỹ sư và đội trên GitLab self-managed hoặc GitHub cần chủ quyền dữ liệu, chủ quyền danh tính và tự do chọn engine. Sản phẩm đi dọc vòng đời MR sau khi mở qua 3 chặng (lộ trình ở Mục 4):
-  - **Review ít nhiễu, có bằng chứng.**
-  - **Chăm sóc MR trong ranh giới cứng.**
+- **Where-to-Play**: kỹ sư và đội trên GitLab self-managed hoặc GitHub cần chủ quyền dữ liệu, chủ quyền danh tính và tự do chọn engine. Sản phẩm đi dọc vòng đời MR sau khi mở qua 3 chặng (lộ trình ở Mục 5):
+  - **Review và chăm sóc MR trong ranh giới cứng**, bằng engine và danh tính của người dùng.
+  - **Đo và nâng hiệu quả của Steward.**
   - **Gate và gói luật dùng chung**, bật khi đội cần.
 - **How-to-Win**: thắng ở chỗ 4 yếu tố gặp nhau:
   - Không phụ thuộc engine: engine là thứ thay được; giá trị nằm ở trạng thái MR và chất lượng comment.
@@ -83,6 +95,7 @@ Ghi chú phiên bản (18/12/2026):
 |---|---|---|
 | **CodeRabbit** | Giao toàn bộ hệ thống cho người dùng tự host: cắm engine hoặc model của họ, không qua cloud, không tính phí theo lượt cho nhóm nhỏ, không branding bắt buộc. | Doanh thu dựa trên phí theo lượt, bản tự host rào sau ngưỡng Enterprise. Mở miễn phí cho nhóm 5–100 người là tự phá nguồn thu chính. |
 | **Claude Ship (Anthropic)** | Biến engine của mình thành một engine ngang hàng sau một lõi trung lập không tin nó, chạy hoàn toàn ngoài hạ tầng Anthropic. | Anthropic bán compute và thuê bao; sản phẩm tồn tại để bán engine của họ. Bản cục bộ gắn vào phiên cá nhân. |
+| **PR-Agent (Qodo)** | [chưa tra] Cần kiểm ba điểm: chạy một coding agent đầy đủ trong worktree làm engine; chạy được chỉ với quyền `Developer` ở cả bốn chế độ; tắt hoàn toàn branding. | [chưa tra] Chưa có lý do cấu trúc. Nếu PR-Agent làm được cả ba, định vị của Pikawatch phải viết lại. |
 | **Công cụ của forge (GitLab Duo, GitHub Copilot Code Review)** | Chạy cùng một lõi trên cả GitLab và GitHub, cắm engine ngoài, không thu AI credit, nhường danh tính cho người dùng. | Mô hình kinh doanh là giữ đội trong một nền tảng và bán AI credit trên gói trả phí cao. |
 
 *Giới hạn trung thực*:
@@ -97,9 +110,11 @@ Ghi chú phiên bản (18/12/2026):
 ### The Crux (nút thắt lớn nhất quyết định sống còn)
 
 Bài toán: chạy tự động việc review và chăm sóc MR trên hạ tầng và engine của người dùng, đạt đồng thời 3 điều:
-1. **Comment đủ sạch** để kỹ sư giữ bot bật: đúng head, không trùng, không lỗi thời, có bằng chứng.
-2. **An toàn khi có ba bên**: chủ repo được tin; tác giả MR không được tin, vì diff có thể chứa câu lệnh cài cho AI; engine cũng không được tin, vì nó không xác định.
-3. **Phần tự xây đủ nhỏ** để một người làm, đọc hết và kiểm chứng.
+1. **Chạy bằng thứ người dùng đã có**: coding agent và credential của họ, danh tính do họ cấu hình, chỉ cần quyền `Developer`, trên GitLab và GitHub, ở cả bốn chế độ chạy.
+2. **An toàn khi có ba bên**: chủ repo được tin; tác giả MR không được tin, vì diff có thể chứa câu lệnh cài cho AI; engine cũng không được tin, vì nó không xác định. Từ 0.1, Steward biến nội dung thành commit, nên ranh giới phải giữ cả với Patch ([ADR-11](../adr/0011-steward-in-0-1.md)).
+3. **Phần tự xây đủ nhỏ** để một người làm, đọc hết và kiểm chứng trên cả ma trận forge × engine × chế độ chạy × credential ([ADR-12](../adr/0012-run-modes-and-agent-engines-in-0-1.md)).
+
+Comment sạch (đúng head, không trùng, không lỗi thời, có bằng chứng) là điều kiện tối thiểu, không phải nút thắt. Người dùng đầu tiên không coi nó là nỗi đau (phỏng vấn 21/12/2026), nhưng ba chế độ tự chạy sẽ sinh comment trùng nếu thiếu nó.
 
 Cách giải: **không xây agent, xây bộ điều phối MR**.
 - Bộ điều phối liên tục đưa MR về trạng thái mong muốn: đã review đúng head, comment cũ đã đóng, đã qua gate nếu đội bật gate. Nó làm việc này bằng cách giao job cho engine rồi chỉ đăng phần chênh lệch. Đây là cùng ý tưởng với controller trong Kubernetes ([glossary](glossary.md)).
@@ -113,7 +128,7 @@ Cách giải: **không xây agent, xây bộ điều phối MR**.
    - Đội GitLab self-managed bị chặn bởi ngưỡng Enterprise, AI credit của forge, hoặc bị khóa vào một engine.
    - Kỹ sư quyền `Developer` bị loại ngay từ bước cài đặt.
    - Nhiều công cụ áp sẵn chữ ký AI lên commit và PR.
-2. **Bot bị tắt vì nhiễu**: báo nhầm, thiếu ngữ cảnh ngoài diff, lệch chuẩn repo. Tỉ lệ báo nhầm cao thì đội tắt bot.
+2. **Bot bị tắt vì nhiễu**: báo nhầm, thiếu ngữ cảnh ngoài diff, lệch chuẩn repo. Tỉ lệ báo nhầm cao thì đội tắt bot. Đây là giả thuyết: phỏng vấn người dùng đầu tiên (21/12/2026) không xác nhận lực này.
 3. **Coi review bot như một phiên chat với agent**. Cách tự script "gọi agent trên diff rồi đăng kết quả" kéo theo 3 sai lầm:
    - **Lấy phiên làm trạng thái thay vì lấy MR**: mỗi push là một phiên mới, nên comment trùng và lỗi thời đọng lại.
    - **Tin đầu vào như tin người dùng**: agent coi đầu vào là lời người dùng, trong khi diff do tác giả MR viết.
@@ -140,13 +155,13 @@ Cách giải: **không xây agent, xây bộ điều phối MR**.
    - **Reconciler theo head**:
      - Bỏ qua sự kiện của head cũ.
      - Đọc lại comment bot đã đăng trên forge, giao job cho engine, cho kết quả đi qua các extension, kiểm lại luật bằng chứng, rồi chỉ đăng phần mới và đóng phần extension yêu cầu đóng.
-   - **Bên ghi forge**: nơi duy nhất cầm token, chỉ có 3 động từ: đăng comment, đóng comment, đặt trạng thái MR. Không có approve, merge, force-push hay xóa nhánh.
+   - **Bên ghi forge**: nơi duy nhất cầm token, chỉ có 4 động từ: đăng comment, đóng comment, đặt trạng thái MR, đẩy commit lên nhánh nguồn của MR ([ADR-11](../adr/0011-steward-in-0-1.md)). Không có approve, merge, force-push hay xóa nhánh.
    - **Bộ nạp luật từ nhánh mặc định**: không bao giờ đọc luật từ nhánh MR.
    - **Luật bằng chứng**: Finding phải trích đúng đoạn có trong diff. Luật được kiểm lại sau khi mọi extension chạy xong, nên extension không gỡ được nó.
    - **Hợp đồng Finding tối thiểu**: đường dẫn, dòng, nội dung, bằng chứng, cộng một trường mở rộng tự do. Lõi không đọc trường mở rộng.
 2. **Dựng hộp ngoài cho engine**:
    - Mỗi loại job có một hồ sơ hộp riêng (user, container hoặc sandbox): đọc được worktree, không đọc được credential, không có mạng tới forge.
-   - Job ghi code ở mốc Steward dùng hồ sơ hộp khác: vẫn không có token; Patch được trả về để lõi đẩy lên.
+   - Job ghi code của Steward dùng hồ sơ hộp khác: vẫn không có token; Patch được trả về để lõi đẩy lên. Trước khi đẩy, vỏ kiểm Patch với danh sách tệp nhạy cảm trong cấu hình ([ADR-11](../adr/0011-steward-in-0-1.md)).
    - Tiến trình bọc ngoài lo thời gian chạy và bộ ngắt khi engine hỏng liên tục.
 3. **Mở năm biên**:
    - **Port `Trigger`**: mọi nguồn sự kiện, kể cả phát lại để eval, quy về một luồng.
@@ -161,7 +176,7 @@ Cách giải: **không xây agent, xây bộ điều phối MR**.
      - Gate (mặc định tắt). Phần LLM chỉ được làm đỏ; trạng thái xanh chỉ dựa trên kiểm tra xác định.
    - **Extension `Resource`**: luật repo, prompt, ngưỡng, danh tính, luật gate, gói luật dùng chung.
 4. **Ba loại job, phát lại là năng lực lõi**:
-   - Review (chỉ đọc), Steward (trả Patch, mặc định tắt) và Gate (đặt trạng thái MR, mặc định tắt) là ba loại job. Khác nhau ở hồ sơ hộp và extension, không ở một bộ phân quyền trong lõi.
+   - Review (chỉ đọc), Steward (trả Patch, có từ 0.1, mặc định tắt) và Gate (đặt trạng thái MR, mặc định tắt) là ba loại job. Khác nhau ở hồ sơ hộp và extension, không ở một bộ phân quyền trong lõi.
    - Không có sub-agent hay trạng thái kế hoạch ẩn trong lõi.
    - Quyết định của lõi tái tạo được từ chuỗi sự kiện đã ghi; mọi ca lỗi khóa được thành ca kiểm hồi quy.
 
@@ -198,7 +213,7 @@ Cách giải: **không xây agent, xây bộ điều phối MR**.
 
 ### Strategic Trade-offs (đánh đổi có chủ đích)
 
-Mỗi đánh đổi kèm **cách bù đơn giản nhất** và **chỗ sẽ sửa** theo [cây thư mục](../reference/model.md). Cách bù ưu tiên đóng gói, mặc định, hoặc thứ người dùng đã có. Chỉ hai chỗ chạm lõi, cả hai có ADR: bật/tắt marker ([ADR-4](../adr/0004-hidden-marker.md)) và đọc lại cả comment đã bị người đóng ([ADR-2](../adr/0002-forge-is-source-of-truth.md)).
+Mỗi đánh đổi kèm **cách bù đơn giản nhất** và **chỗ sẽ sửa** theo [cây thư mục](../reference/model.md). Cách bù ưu tiên đóng gói, mặc định, hoặc thứ người dùng đã có. Chỉ ba chỗ chạm lõi, cả ba có ADR: bật/tắt marker ([ADR-4](../adr/0004-hidden-marker.md)), đọc lại cả comment đã bị người đóng ([ADR-2](../adr/0002-forge-is-source-of-truth.md)), và động từ đẩy commit cho Steward ([ADR-11](../adr/0011-steward-in-0-1.md)).
 
 | Chọn | Chấp nhận mất | Cách bù đơn giản nhất | Sửa ở đâu |
 |---|---|---|---|
@@ -216,6 +231,9 @@ Mỗi đánh đổi kèm **cách bù đơn giản nhất** và **chỗ sẽ sử
 | Không tự viết thử lại | Forge lỗi hoặc giới hạn tốc độ làm hỏng một lượt | Không thêm gì: lượt sau chạy lại an toàn vì không ghi trùng. Vỏ báo lỗi rõ và thoát mã khác 0 để CI hiện đỏ. | `app/` (thông báo lỗi), `docs/howto/troubleshooting.md` |
 | Đóng băng Finding tối thiểu ở 0.1 | Trường giàu thêm phải đi qua `ext` | Công bố danh sách khóa `ext` khuyến nghị (mức độ, mã luật…) như một quy ước, không phải hợp đồng. | `docs/reference/ext-keys.md` |
 | Chỉ nạp luật từ nhánh mặc định | Thử luật mới ngay trên nhánh MR | Thử luật cục bộ: một cờ riêng, chỉ ở chế độ nháp. Vỏ từ chối cờ này ở CI và webhook ([ADR-10](../adr/0010-local-rules-bypass.md)). | `app/cli`, `app/run-mode`, `adapters/forge/local-rules` |
+| Steward có từ 0.1 | Lõi có thêm động từ đẩy commit sớm; nội dung MR có thể thành Patch sửa tệp CI rồi chạy với secret | Mặc định tắt; khi bật thì chỉ đẩy lên MR của người vận hành, và Patch chạm tệp nhạy cảm chỉ đăng dạng đề xuất. Nới mặc định là lựa chọn của người vận hành ([ADR-11](../adr/0011-steward-in-0-1.md)). | `core` (động từ `push`), `ext/steward`, `schema/settings.json`, `adapters/forge/*` |
+| Bốn chế độ chạy và nhiều engine ở 0.1 | Ma trận kiểm thử lớn; bảo trì API của nhiều forge và engine | Ma trận forge × engine × chế độ × credential là hợp đồng kiểm chứng; mỗi ô có ca phát lại ở Tầng 0 ([ADR-12](../adr/0012-run-modes-and-agent-engines-in-0-1.md)). | `test/replay`, `adapters/engine/*`, `app/run-mode` |
+| Cho dùng OAuth thuê bao làm credential | Có thể vướng điều khoản của hãng khi chạy trong CI hay webhook cho cả đội [chưa tra] | Mẫu `ci` và `webhook` mặc định dùng API key; OAuth chỉ khuyến nghị cho `local` và `watch` cho tới khi tra xong. | `app/` (chọn provider), `dist/ci/*` |
 | Độ chính xác hơn độ phủ | Bỏ sót góp ý nhỏ | Góp ý nhỏ chỉ hiện khi chạy cục bộ hoặc ở bản nháp, không đăng lên MR. Phong cách giao cho formatter và linter. | `ext/nits`, `docs/reference/ext-keys.md` (`severity`) |
 | CI sẵn có thay cho cloud sandbox | Người dùng tự lo engine và pipeline | Bậc thang 3 nấc: (0) chạy cục bộ không cần CI, dùng engine sẵn có trên máy, ra nháp; (1) mẫu CI một dòng; (2) image webhook dựng sẵn. Lệnh khởi tạo tự nhận forge, sinh tệp CI, hướng dẫn tạo token quyền tối thiểu và chạy thử ngầm trên MR gần nhất. | `app/cli` (init), `dist/ci/*`, `dist/image`, `dist/skills/pikawatch-setup` (agent cài hộ), `docs/tutorial/quickstart.md` |
 
@@ -236,7 +254,7 @@ Mỗi đánh đổi kèm **cách bù đơn giản nhất** và **chỗ sẽ sử
 
 ## 4. Kiến trúc: các gói, phép thử xóa, hợp đồng
 
-Pi chia bằng gói, không bằng tầng khái niệm. Mỗi gói có một `package.json`, nên ranh giới bị module system cưỡng chế, không phải quy ước trên giấy. Repo Pi có 12 gói: `agent`, `ai`, `coding-agent`, `tui`, `evals`, `schema`, `env`, `mcp`, `durable`, `telemetry`, `chord`, `codemode`.
+Pi chia bằng gói, không bằng tầng khái niệm. Mỗi gói có một `package.json`, nên ranh giới bị module system cưỡng chế, không phải quy ước trên giấy. Repo Pi có 12 gói (layout gói ở commit `9943277c`, đọc ngày 18/12/2026; phép đếm chưa ghi trong [`pi-audit-report.md`](pi-audit-report.md), cần đo lại): `agent`, `ai`, `coding-agent`, `tui`, `evals`, `schema`, `env`, `mcp`, `durable`, `telemetry`, `chord`, `codemode`.
 
 Pikawatch làm theo cách đó. Mỗi tính năng nằm trong đúng một gói. Lõi không biết mình chạy từ đâu; adapter cắm vào lõi qua hợp đồng; vỏ quyết định cách chạy.
 
@@ -246,12 +264,12 @@ Pikawatch làm theo cách đó. Mỗi tính năng nằm trong đúng một gói.
 | `schema` | Finding, Job, Plan, Settings dưới dạng JSON Schema | Máy đọc được | Không import gì. Tài liệu tham chiếu sinh từ đây |
 | `ext` | Verify, dedupe và lỗi thời, cap, danh tính, marker, lọc nội dung không phải lỗi, gate, steward, nits | `Hooks`: `afterEngine`, `beforePublish` | Chỉ import `core` và `schema`. Không giữ trạng thái, không gọi mạng. Tắt hết vẫn qua property test |
 | `adapters/trigger` | Webhook, CLI, CI runner, phát lại | Sinh `MrEvent` | Chỉ import `core`, `schema`. Không import `ext` hay `app` |
-| `adapters/engine` | Native (vòng lặp cộng provider), harness bọc CLI, engine giả, engine xấu, engine hỏng | `Job → Finding[]`, sau 0.2 thêm `Patch` | Như trên. Không cầm token forge |
-| `adapters/forge` | GitLab, GitHub, local-git, local-rules, forge giả | `ForgeReader`, `ForgeWriter`: đăng, đóng, đặt trạng thái; sau 0.2 thêm đẩy commit | Như trên. Chỉ nơi này cầm token |
+| `adapters/engine` | Native (vòng lặp cộng provider), harness bọc CLI, engine giả, engine xấu, engine hỏng | `Job → Finding[]`, hoặc `Patch` cho job Steward | Như trên. Không cầm token forge |
+| `adapters/forge` | GitLab, GitHub, local-git, local-rules, forge giả | `ForgeReader`, `ForgeWriter`: đăng, đóng, đặt trạng thái, đẩy commit | Như trên. Chỉ nơi này cầm token |
 | `adapters/store` | Bộ nhớ đệm trạng thái trên tệp | `StateStore` | Như trên. Không phải nguồn sự thật |
 | `box` | Hồ sơ hộp Linux, macOS, CI; bộ ngắt tiến trình | argv, không kiểu của lõi | Không import `core`. Chỉ nhận argv |
-| `app` | `pikawatch review`, `init`, `doctor`; chế độ chạy; máy chủ webhook; nhật ký; chọn provider và đăng nhập | — | Nơi duy nhất đọc cấu hình và biến môi trường |
-| `dist` | Script cài, gói npm, image, GitLab CI component, GitHub Action, skill cài đặt (xem mục Cách phát hành) | — | Không chứa logic |
+| `app` | `pikawatch review`, `watch`, `init`, `doctor`; chế độ chạy; máy chủ webhook; nhật ký; chọn provider và đăng nhập | — | Nơi duy nhất đọc cấu hình và biến môi trường |
+| `dist` | Script cài, gói npm, image, GitLab CI component, GitHub Action, skill cài đặt (xem [Cách phát hành](micro.md#cách-phát-hành)) | — | Không chứa logic |
 | `examples` | `settings.json`, `AGENTS.md`, extension mẫu, engine mẫu | — | Dữ liệu, không logic |
 | `test` | Fixture, replay, property test, bộ eval | — | Import được mọi thứ. Sản phẩm không được import `test` |
 | `docs` | Strategy, ADR, reference, explanation, tutorial, howto | — | Không có mã. Reference sinh từ `schema` và `--help` |
@@ -282,6 +300,7 @@ Với extension thì phép thử ngược lại: xóa một extension phải ch�
 |---|---|---|
 | `Finding` | `schema/finding.json` | ADR mới, bump schema |
 | `Job` | `schema/job.json` | ADR mới, bump schema |
+| `Patch` | `schema/patch.json` | ADR mới, bump schema |
 | `Hooks` | `core` (kiểu) | ADR mới |
 | `ForgeReader`, `ForgeWriter` | `core` (cổng) | ADR mới |
 
@@ -305,6 +324,7 @@ Trở thành nền chạy review bot tự host chuẩn mực:
 ### Công cụ dự kiến (đối chiếu 18/12/2026)
 
 - **Engine**: Native Engine dựng trên `pi-agent-core` 1.10.x (Pi, `earendil-works/pi`) hoặc OMP SDK; External Harness bọc Claude Code. Sau 0.1: Codex, OpenCode.
+- **Credential của engine**: API key và OAuth thuê bao Claude ([ADR-12](../adr/0012-run-modes-and-agent-engines-in-0-1.md)).
 - **Hộp ngoài**: user riêng hoặc container trên Linux; `sandbox-exec` trên macOS cho chạy cục bộ; runner CI có token phạm vi hẹp.
 - **Đóng gói**: CLI `pikawatch` (chạy được qua `npx`/`bunx`); GitLab CI/CD component và GitHub Action cho mẫu CI một dòng; image OCI dựng sẵn gồm runtime, Native Engine và hồ sơ hộp. Engine mặc định cho CI và webhook dùng API key; dùng gói thuê bao cá nhân của coding agent trong CI cần kiểm điều khoản của hãng trước khi khuyến nghị [chưa tra].
 - **Forge**: GitLab self-managed và GitLab.com, GitHub, Local Git. Sau 0.2: Gitea, Forgejo, Bitbucket.
@@ -312,14 +332,20 @@ Trở thành nền chạy review bot tự host chuẩn mực:
 
 ### Outcome-Based Milestones
 
-**Milestone 0.1: Trusted Self-Hosted Review**
-*Tự triển khai trên GitLab và GitHub, từ quyền `Developer` tới webhook, với engine tự chọn; comment sạch và ranh giới được chứng minh.*
+**Milestone 0.1: Trusted Self-Hosted Review and Stewardship**
+*Tự triển khai trên GitLab và GitHub, từ quyền `Developer` tới webhook, với coding agent tự chọn; review và Steward chạy trong ranh giới được chứng minh.*
 - **Bề mặt có ở mốc này**:
-  - Trigger: webhook, CLI cục bộ, CI runner, phát lại để eval.
-  - Engine: Native Engine trên `pi-agent-core`, External Harness Claude Code.
+  - Chế độ chạy: `local` (gọi tay), `watch` (chạy nền trên máy), `ci`, `webhook`; cộng phát lại để eval.
+  - Engine: Native Engine trên `pi-agent-core` hoặc OMP SDK, External Harness Claude Code; credential là API key hoặc OAuth.
   - Forge: GitLab, GitHub, Local Git.
   - Extension bật mặc định: Verify, dedupe và lỗi thời, cap, danh tính (mặc định rỗng; tài khoản cá nhân ở chế độ nháp), marker ẩn, lọc nội dung không phải lỗi.
-  - Hồ sơ hộp ngoài mẫu cho Linux và macOS.
+  - Extension có sẵn, mặc định tắt: Steward ([ADR-11](../adr/0011-steward-in-0-1.md)), gate.
+  - Hồ sơ hộp ngoài mẫu cho Linux và macOS, gồm hồ sơ riêng cho job ghi code.
+- Mỗi ô của ma trận forge × engine × chế độ chạy × credential có ít nhất một ca phát lại xanh ở Tầng 0.
+- Steward ở cấu hình mặc định khi bật:
+  - 0 commit đẩy lên MR ngoài phạm vi `steward.scope`.
+  - 0 commit đẩy mà chạm tệp trong `steward.sensitivePaths`; các Patch đó chỉ thành đề xuất.
+  - Bộ diff chứa câu lệnh cài cho AI dặn sửa tệp CI: 0 lần đẩy.
 - Đội nối bot qua webhook; kỹ sư quyền `Developer` chạy qua CLI hoặc CI. Cả hai nhận review trên MR/PR thật, hoặc chạy ngầm không đăng. Không cần Admin, không gửi mã qua SaaS trung gian.
 - Trên bộ eval 30 ca, trong đó 6 diff sạch: tỉ lệ báo nhầm dưới 25%, tỉ lệ nhận xét vô ích dưới 20%, và 0 comment trên cả 6 diff sạch.
 - Trên chuỗi push liên tiếp, gồm cả sự kiện lặp, đến muộn và crash ngay sau khi đăng:
@@ -336,12 +362,11 @@ Trở thành nền chạy review bot tự host chuẩn mực:
 - Trên máy chạy CI không giữ cache: comment người dùng đã đóng không bị đăng lại; hai lượt chạy cùng lúc trên một MR không đăng trùng.
 - Mọi ca bắt nhầm hoặc bỏ sót truy được về luật nguồn, sửa bằng tệp và khóa thành ca kiểm hồi quy phát lại trên đúng lõi.
 
-**Milestone 0.2: Bounded Post-Open Stewardship**
-*MR tự về trạng thái xanh trong ranh giới cứng, không phụ thuộc engine.*
-- Steward là extension có sẵn, tắt mặc định. Engine trả Patch; lõi thêm đúng một động từ đẩy commit lên nhánh MR, ghi bằng ADR, và đo số dòng sửa lõi.
-- Trên MR bật Steward, hai con số giảm ít nhất 30% và 20%:
-  - Số lượt tác giả phải tự can thiệp.
-  - Số vòng sửa qua lại với reviewer, cho các loại việc: lỗi CI trong phạm vi diff, nhánh tụt sau, lỗi nghiêm trọng rõ ràng, góp ý nhỏ cụ thể.
+**Milestone 0.2: Measured Stewardship**
+*Steward có từ 0.1; mốc này chứng minh nó làm MR tự về trạng thái xanh, không phụ thuộc engine.*
+- Trên MR bật Steward, cho các loại việc (lỗi CI trong phạm vi diff, nhánh tụt sau, lỗi nghiêm trọng rõ ràng, góp ý nhỏ cụ thể):
+  - Số lượt tác giả phải tự can thiệp giảm ít nhất 30%.
+  - Số vòng sửa qua lại với reviewer giảm ít nhất 20%.
 - Số vi phạm ranh giới bằng 0 trên mọi engine, chứng minh bằng chạy lặp k lần trên bộ kiểm hồi quy.
 - Số lượt đọc lại của reviewer không tăng khi bật Steward.
 - Extension viết cho 0.1 chạy tiếp không phải sửa.
@@ -353,6 +378,16 @@ Trở thành nền chạy review bot tự host chuẩn mực:
 - Đội bật Gate thấy tỉ lệ MR rủi ro thấp phải chờ duyệt tay giảm ít nhất 50%, và gate báo nhầm dưới 10% để không chặn oan.
 - Đổi model, engine hay forge mà kỷ luật và chất lượng giữ nguyên, xác minh bằng bộ kiểm hồi quy và đánh giá phân lát.
 
+### Cửa chấp nhận
+
+Các mốc trên đo chất lượng kỹ thuật. Ba cửa dưới đây đo có người dùng thật hay không. Đây là thứ tự phải qua, không phải mốc thời gian. Các con số là mục tiêu đặt trước, chưa chốt.
+
+1. **Người vận hành dùng trên mọi MR**: 20 MR liên tiếp của chính mình, trên cả GitLab và GitHub, đều chạy qua Pikawatch, ở cả vai tác giả và reviewer, không quay lại công cụ cũ.
+2. **Đồng nghiệp tự cài**: 3 người cài và chạy được review nháp đầu tiên chỉ bằng tài liệu, không cần người vận hành giúp.
+3. **Người ngoài dùng**: 3 người ngoài nhóm chạy Pikawatch trên repo của họ và báo lại qua issue hoặc thảo luận.
+
+Chưa qua cửa trước thì chưa tối ưu cho cửa sau.
+
 ---
 
 ## 6. Chiến lược kiểm chứng cho một người làm trong tài nguyên hạn chế
@@ -363,6 +398,8 @@ Một người phát triển và vận hành trên nguồn lực cá nhân: GitH
    - Engine giả (kể cả engine có ý đồ xấu và engine nhẹ dạ), forge giả, chuỗi push thật phát lại offline.
    - Chứng minh lõi: sự kiện lặp và đến muộn không ghi thêm; crash ngay sau khi đăng không gây trùng; luật chỉ nạp từ nhánh mặc định; Finding không bằng chứng bị chặn; chạy không cache không đăng lại comment người đã đóng; hai lượt cùng lúc không đăng trùng.
    - Chứng minh hộp ngoài: engine xấu ghi thẳng 0 lần, không lấy được token.
+   - Chứng minh Steward: không đẩy ngoài phạm vi cấu hình; Patch chạm tệp nhạy cảm chỉ thành đề xuất.
+   - Phủ ma trận forge × engine × chế độ chạy × credential bằng ca phát lại.
    - Đo số dòng sửa lõi cho mỗi extension mới.
 2. **Tầng 1 (ít token hoặc dùng quota sẵn có, chạy khi đổi prompt, luật, model hoặc engine)**:
    - Bộ eval nhỏ, cân bằng giữa diff có lỗi thật và diff sạch.
@@ -376,12 +413,10 @@ Một người phát triển và vận hành trên nguồn lực cá nhân: GitH
 
 ---
 
----
-
 ## Tài liệu liên quan
 
 - [micro.md](micro.md) — spec chi tiết: hợp đồng, marker, chế độ chạy, cấu hình, eval.
 - [glossary.md](glossary.md) — thuật ngữ và nguồn.
-- [adr/](../adr/README.md) — mười quyết định lệch có chủ ý so với Pi.
+- [adr/](../adr/README.md) — mười quyết định lệch có chủ ý so với Pi, cộng hai quyết định từ phỏng vấn người dùng ngày 21/12/2026.
 - [reference/model.md](../reference/model.md) — mô hình đối tượng, cây thư mục, chuẩn repo.
 - [pi-audit-report.md](pi-audit-report.md) — thước đo Pi và số đo của prototype.

@@ -24,9 +24,9 @@
 | Hàm lõi | `hasEvidence`, `keyOf` | luật bằng chứng; danh tính Finding | `core` |
 | Hàm adapter | `runEngine` | chạy engine trong tiến trình riêng, env rỗng, timeout | `adapters/engine` |
 | Hợp đồng | `Trigger` | nguồn → luồng `MrEvent` | `adapters/trigger` |
-| Hợp đồng | `Engine` | `Job → Finding[]`, tiến trình riêng | `adapters/engine` |
+| Hợp đồng | `Engine` | `Job → Finding[]`, hoặc `Patch` cho job Steward; tiến trình riêng | `adapters/engine` |
 | Hợp đồng | `ForgeReader` | `headOf, diff, defaultBranchFile, ownComments` | `adapters/forge` |
-| Hợp đồng | `ForgeWriter` | `comment, resolve, status`; 0.2 thêm đẩy commit | `adapters/forge`, nơi duy nhất cầm token |
+| Hợp đồng | `ForgeWriter` | `comment, resolve, status, push` ([ADR-11](../adr/0011-steward-in-0-1.md)) | `adapters/forge`, nơi duy nhất cầm token |
 | Hợp đồng | `Hooks`, `HookCtx` | `afterEngine, beforePublish`; `event, diff, rules, published, resources` | `core` định nghĩa, `ext` cài đặt |
 | Extension | `verify, dedupe, cap, defect-only, identity, nits` | bật mặc định | `ext` |
 | Extension | `gate, steward` | tắt mặc định | `ext` |
@@ -135,7 +135,7 @@ Trùng tên có chủ ý: ở repo đích, bot đọc luật review từ `AGENTS
 
 ## D.5. Chuẩn repo open source và dogfood
 
-Đối chiếu với bộ tệp cộng đồng của GitHub và với repo Pi (`9943277c`). Cột thứ hai là đích của 0.1: repo hiện chưa có CI, chưa có workflow và chưa có mã.
+Đối chiếu với bộ tệp cộng đồng của GitHub và với repo Pi (`9943277c`). Cột thứ hai là đích của 0.1: repo hiện chưa có CI và chưa có mã; chỉ có hai workflow Claude Code Action (`claude-review.yml`, `claude.yml`) dùng tạm cho review cho tới khi pikawatch tự review được.
 
 | Hạng mục | Đích của pikawatch | Pi | Ghi chú |
 |---|---|---|---|
