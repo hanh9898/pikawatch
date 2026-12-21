@@ -6,16 +6,18 @@
 
 ## Hợp đồng
 
-- **Hợp đồng Finding** (đóng băng trước 1.0, [ADR-19](../adr/0019-wider-finding-freeze-before-1-0.md)): `{ path, range: { start, end }, scope: line | file | mr, body, evidence, ext? }`. `evidence` là đoạn trích nguyên văn có trong diff hoặc trong một tệp ở head của MR. Với `scope: mr`, `path` là tệp chứa bằng chứng. `ext` chứa mức độ, mã luật, fingerprint…; lõi không đọc.
+- **Hợp đồng Finding** (đóng băng trước 1.0, [ADR-19](../adr/0019-wider-finding-freeze-before-1-0.md)): `{ path, range: { start, end }, scope: line | file | mr, body, evidence, ext? }`. `evidence` là đoạn trích nguyên văn có trong diff hoặc trong một tệp ở head của MR. Với `scope: mr`, `evidence` phải có trong diff, và `path` là tệp chứa đoạn đó ([ADR-23](../adr/0023-evidence-rule-scope.md)). Luật bằng chứng chặn đoạn trích không có thật, không chặn nhận định sai. `ext` chứa mức độ, mã luật, fingerprint…; lõi không đọc.
 - **Job**: `{ mr: { repo, mr, head, base }, diff, rules, ciLog? }`. `ciLog` chỉ có ở job Steward. Không kèm token.
 - **Plan** (đầu ra sau extension): `{ post: Finding[], resolve: key[], status?: { state, text } }`.
 - **Hook**: `afterEngine(findings, ctx)` và `beforePublish(plan, ctx)`. `ctx` gồm sự kiện, diff, luật, comment đã đăng, resource. Luật bằng chứng chạy lại sau `beforePublish`.
-- **Bên ghi forge**: `comment`, `resolve`, `status`, `push`. Danh sách đóng ([ADR-18](../adr/0018-closed-verb-list.md)). `push` chỉ đẩy lên nhánh nguồn của MR, không force-push ([ADR-11](../adr/0011-steward-in-0-1.md)). Token chỉ nằm trong tiến trình lõi; hook chạy trong cùng tiến trình nên có quyền ngang lõi.
-- **Patch**: đầu ra của job Steward. Mặc định thành comment đề xuất; chỉ đi qua `push` khi `steward.ciWithoutSecrets: true` ([ADR-14](../adr/0014-steward-suggests-by-default.md)). Lõi không đọc nội dung Patch.
+- **Bên ghi forge**: `comment`, `resolve`, `status`. Danh sách đóng ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md)). Token chỉ nằm trong tiến trình lõi; hook chạy trong cùng tiến trình nên có quyền ngang lõi. Danh sách động từ ràng buộc extension tử tế, không phải ranh giới an toàn ([ADR-20](../adr/0020-extensions-are-trusted-code.md)).
+- **Patch**: đầu ra của job Steward. Lõi không đẩy Patch ([ADR-21](../adr/0021-no-push-verb.md)) và không đọc nội dung Patch. Cách giao theo mức tin cậy:
+  - Sự kiện bên ngoài: Patch nằm trong vùng diff mà forge cho comment thì thành suggestion; còn lại thành comment chứa patch, kèm lệnh `git apply`.
+  - Người vận hành: vỏ áp Patch vào worktree trên máy, nhánh `pikawatch/<mr>`. Người vận hành xem rồi tự đẩy bằng git.
 - **Bên đọc forge**: `headOf`, `diff`, `defaultBranchFile`, `ownComments` (đọc lại từ marker mọi comment bot đã đăng, kể cả comment người dùng đã đóng), `ciLog` (log của pipeline gần nhất trên head, cho Steward), `assignedMrs` (MR được giao cho người vận hành, cho `watch`).
 - **Năng lực của forge**: mỗi adapter khai báo `{ draft, suggestion, status }`. Vỏ chọn cách đăng theo khai báo: thiếu `draft` thì không có chế độ nháp và báo một dòng; thiếu `suggestion` thì Patch thành comment kèm diff.
 - **Bộ nạp luật**: gộp theo thứ tự gói luật dùng chung → `AGENTS.md` ở gốc (hoặc `rulesPath`) → `AGENTS.md` trong thư mục của tệp. Tệp gần hơn thắng khi luật mâu thuẫn. Mọi tệp đều đọc từ nhánh mặc định qua `defaultBranchFile`.
-- **Marker ẩn**: `<!-- pikawatch:<key> -->` cuối mỗi comment; khóa là 16 ký tự đầu của sha256(đường dẫn, khoảng dòng, nội dung). Bật mặc định; tắt bằng `Deps.marker = false` (lấy từ cấu hình danh tính), khi đó chấp nhận rủi ro trùng sau crash. Chỉ tắt được ở mức người vận hành ([ADR-15](../adr/0015-two-trust-levels.md)).
+- **Marker ẩn**: `<!-- pikawatch:<key> -->` cuối mỗi comment; khóa là 16 ký tự đầu của sha256(đường dẫn, khoảng dòng, nội dung). Marker thuộc reconciler trong lõi ([ADR-22](../adr/0022-core-test-and-marker.md)). Bật mặc định; tắt bằng `Deps.marker = false` (lấy từ cấu hình danh tính), khi đó chấp nhận rủi ro trùng sau crash. Chỉ tắt được ở mức người vận hành ([ADR-15](../adr/0015-two-trust-levels.md)).
 
 ## Chế độ chạy và vỏ
 
@@ -29,12 +31,22 @@
   | Credential mẫu | API key hoặc OAuth | API key |
   | Không có hộp | đăng nháp | đăng nháp |
   | Tài khoản cá nhân | mặc định nháp | mặc định nháp |
+  | Patch của Steward | áp vào worktree trên máy | đề xuất trên forge |
 
+- **Quyền trên forge theo chế độ** (tra ngày 21/12/2026):
+  - `local`, `watch`: token cá nhân với quyền `Developer` là đủ.
+  - `ci` trên GitLab: cần người có quyền `Maintainer` thêm biến CI/CD chứa token và credential; `Developer` không quản biến CI/CD ([GitLab Docs](https://docs.gitlab.com/user/permissions/), [issue 421795](https://gitlab.com/gitlab-org/gitlab/-/issues/421795)). Danh sách endpoint mà `CI_JOB_TOKEN` gọi được không có endpoint tạo note trên MR ([GitLab Docs](https://docs.gitlab.com/ci/jobs/fine_grained_permissions/)).
+  - `ci` trên GitHub: bảng vai trò hiện tại cho quyền `Write` tạo secret của Actions ([GitHub Docs](https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization)). Tài liệu cũ hơn ghi cần quyền admin, nên phải thử lại trên tài khoản thật.
+  - `webhook`: GitLab cần `Maintainer` để tạo webhook của dự án (bảng quyền bản 16.4, [archives.docs.gitlab.com](https://archives.docs.gitlab.com/16.4/ee/user/permissions.html)). GitHub cần quyền `Admin` (bảng vai trò của GitHub Enterprise Server 3.23, [docs.github.com](https://docs.github.com/enterprise-server@3.23/articles/repository-permission-levels-for-an-organization)). Cả hai cần đối chiếu với bản hiện hành.
+- **Token của lõi** ([ADR-20](../adr/0020-extensions-are-trusted-code.md)): phạm vi một dự án, quyền thấp nhất đủ để comment, đóng thread và đặt trạng thái.
+- **Nạp extension** ([ADR-20](../adr/0020-extensions-are-trusted-code.md)): chỉ từ cấu hình global của người vận hành, có ghim phiên bản. Tệp cấu hình trong repo chỉ chọn và chỉnh extension đã cài; không khai báo được gói mới.
 - **Credential của engine**: API key hoặc OAuth thuê bao, giữ trong `auth.json`.
 - **Phiên bản engine**: adapter đọc phiên bản engine khi khởi động. Phiên bản chưa qua bộ phát lại thì vỏ báo một dòng và chạy ở chế độ nháp. Image cho `ci` và `webhook` ghim phiên bản.
 - **Thử luật cục bộ**: `--rules <tệp>` bọc bên đọc forge để `defaultBranchFile` trả về tệp cục bộ. Không sửa lõi.
 - **Tuần tự theo MR**: webhook xếp hàng theo khóa `repo#mr` trong tiến trình; mẫu GitLab CI dùng `resource_group`, mẫu GitHub Actions dùng `concurrency` theo số PR.
-- **Ngưỡng diff**: `settings.maxDiffLines`; vượt thì adapter Engine trả rỗng và vỏ báo một dòng.
+- **Ngưỡng diff**: `settings.maxDiffLines`; vượt thì adapter Engine trả rỗng và vỏ báo một dòng "MR quá lớn để review tự động".
+- **Không tự viết thử lại**: forge lỗi hoặc giới hạn tốc độ thì vỏ báo lỗi rõ và thoát mã khác 0 để CI hiện đỏ. Lượt sau chạy lại an toàn vì không ghi trùng.
+- **Máy CI không giữ cache**: reconciler đọc lại từ forge cả comment bot đã đăng mà người dùng đã đóng, để không đăng lại thứ người đã gạt đi.
 - **Quét secret trước job**: tùy chọn, gọi công cụ quét có sẵn (ví dụ gitleaks) trên diff; thấy secret thì không giao job.
 - **Chi phí**: engine in số token ra stderr dạng JSON một dòng; vỏ ghi vào nhật ký; `pikawatch doctor` cộng tổng.
 - **Danh tính**: `bot` / `personal` (chọn bằng credential), `gitAuthor`, `commitTrailers` (mặc định `[]`), `commentPrefix`, `commentFooter` (mặc định rỗng), `publish: draft | direct` (mặc định `draft` khi `personal`, `direct` khi `bot`). Forge chặn tự review bằng tài khoản cá nhân thì chuyển sang comment thường.
@@ -43,16 +55,16 @@
 ## Extension có sẵn
 
 - **Gate**: extension `gate`, mặc định tắt. Luật mẫu: có Finding còn mở trong đường dẫn bảo vệ thì đặt trạng thái `failure`. Trạng thái `success` chỉ đặt khi các kiểm tra xác định (linter, đường dẫn bảo vệ, CI) đạt; LLM không có Finding không đủ để xanh. Nối với branch protection của forge.
-- **Steward**: extension `steward`, mặc định tắt ([ADR-11](../adr/0011-steward-in-0-1.md), [ADR-14](../adr/0014-steward-suggests-by-default.md)). Cấu hình:
+- **Steward**: extension `steward`, mặc định tắt ([ADR-11](../adr/0011-steward-in-0-1.md), [ADR-21](../adr/0021-no-push-verb.md)). Cấu hình:
   - `steward.scope`: `own | assigned | all`; mặc định `own`.
-  - `steward.ciWithoutSecrets`: mặc định `false`. Khi `false`, Patch thành comment đề xuất (GitLab suggestion, GitHub suggested change). Khi `true`, Patch được đẩy bằng `push`; `pikawatch doctor` kiểm phần kiểm được của khai báo [chưa tra API cụ thể].
+  - Cách giao Patch theo mức tin cậy ở mục [Hợp đồng](#hợp-đồng).
   - Muốn hành vi khác (chặn theo đường dẫn, gộp commit…) thì thay extension `steward` ([ADR-13](../adr/0013-config-is-data.md)).
 - **Cap**: trần số comment mỗi head, mặc định bật (không có cap thì engine xấu dùng bằng chứng thật vẫn đăng được số comment tùy ý).
 - **Bộ ngắt**: tiến trình bọc engine, ngắt sau N lần lỗi liên tiếp.
 
 ## Lõi và cấu hình
 
-- **Reconciler**: các bước là ingest → bỏ head cũ → đọc lại comment của bot → giao job → `afterEngine` → lập plan → `beforePublish` → kiểm luật bằng chứng → đăng/đóng/đặt trạng thái/đẩy → lưu cache.
+- **Reconciler**: các bước là ingest → bỏ head cũ → đọc lại comment của bot → giao job → `afterEngine` → lập plan → `beforePublish` → kiểm luật bằng chứng → đăng/đóng/đặt trạng thái → lưu cache.
 - **Cấu hình**: `auth.json` ngoài git giữ credential; `settings.json` gộp global + project. Cấu hình chỉ chứa dữ liệu: đường dẫn, tên, ngưỡng, tài khoản, chuỗi danh tính ([ADR-13](../adr/0013-config-is-data.md)).
 - **Nhật ký**: JSONL append-only ở lớp vỏ, đã che secret ([ADR-9](../adr/0009-audit-log-open.md)).
 - **Engine nội bộ**: hook bên trong Native Engine (`beforeToolCall`, `transformContext`…) thuộc engine, không thuộc lõi.

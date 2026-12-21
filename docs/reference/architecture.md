@@ -10,9 +10,9 @@ Pikawatch làm theo cách đó. Mỗi tính năng nằm trong đúng một gói.
 
 | Gói | Chứa gì | Hợp đồng | Cưỡng chế |
 |---|---|---|---|
-| `core` | Reconciler theo head; luật bằng chứng; khóa Finding; kiểu `Finding`, `Job`, `Plan`; cổng `ForgeReader`, `ForgeWriter`, `Engine`, `StateStore`, `Hooks` | `reconcile(MrEvent, Deps) → Outcome` | Chỉ import trong `core` và thư viện chuẩn thuần. Cấm `node:fs`, `node:http`, `process.env` |
+| `core` | Reconciler theo head, kèm marker; luật bằng chứng; khóa Finding; kiểu `Finding`, `Job`, `Plan`; cổng `ForgeReader`, `ForgeWriter`, `Engine`, `StateStore`, `Hooks` | `reconcile(MrEvent, Deps) → Outcome` | Chỉ import trong `core` và thư viện chuẩn thuần. Cấm `node:fs`, `node:http`, `process.env` |
 | `schema` | Finding, Job, Plan, Settings dưới dạng JSON Schema | Máy đọc được | Không import gì. Tài liệu tham chiếu sinh từ đây |
-| `ext` | Verify, dedupe và lỗi thời, cap, danh tính, marker, gate, steward, nits | `Hooks`: `afterEngine`, `beforePublish` | Chỉ import `core` và `schema`. Không giữ trạng thái, không gọi mạng. Tắt hết vẫn qua property test |
+| `ext` | Verify, dedupe và lỗi thời, cap, danh tính, gate, steward, nits | `Hooks`: `afterEngine`, `beforePublish` | Chỉ import `core` và `schema`. Không giữ trạng thái, không gọi mạng. Tắt hết vẫn qua property test |
 | `adapters/trigger` | Webhook, CLI, CI runner, phát lại | Sinh `MrEvent` | Chỉ import `core`, `schema`. Không import `ext` hay `app` |
 | `adapters/engine` | Native (vòng lặp cộng provider), harness bọc CLI, engine giả, engine xấu, engine hỏng | `Job → Finding[]`, hoặc `Patch` cho job Steward | Như trên. Không cầm token forge |
 | `adapters/forge` | GitLab, GitHub, local-git, local-rules, forge giả | `ForgeReader`, `ForgeWriter` ([micro.md](../strategy/micro.md#hợp-đồng)) | Như trên. Token chỉ được nạp vào tiến trình lõi qua adapter này |
@@ -28,7 +28,10 @@ Hai gói đáng chú ý, vì Pi cũng làm vậy: `test` ngang hàng với sản
 
 Ranh giới cưỡng chế bằng ba thứ: subpath export trong `package.json`; một kiểm tra phụ thuộc chạy trong CI; và ngân sách đồ thị import cho mỗi entry (R10), cũng kiểm trong CI. Số ngân sách đặt khi có mã, đo trên `core` và `ext`. Khi cần tách gói thật thì tách sau, không cần trước 0.1.
 
-Extension của người ngoài dùng đúng giao diện `Hook` như bản đóng sẵn: khai báo trong cấu hình, trỏ tới một gói, không phải fork lõi. Hook chạy trong tiến trình lõi, nên extension có quyền ngang lõi: nó đọc được diff và gọi được bên ghi forge. Không có sandbox cho extension ở mốc nào. Cách kiểm soát là chỉ cài từ nguồn tin được, và nói rõ điều đó ở chỗ hướng dẫn cài.
+Extension của người ngoài dùng đúng giao diện `Hook` như bản đóng sẵn: khai báo trong cấu hình, trỏ tới một gói, không phải fork lõi. Hook chạy trong tiến trình lõi, nên extension có quyền ngang lõi: nó đọc được diff, cầm được token và gọi forge trực tiếp được. Không có sandbox cho extension ở mốc nào, giống Pi (R17). Vì vậy danh sách động từ đóng là kỷ luật thiết kế, không phải ranh giới an toàn ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). Cách kiểm soát:
+- Chỉ người vận hành cài extension, và ghim phiên bản. Không bao giờ nạp extension từ repo đang được review (R7).
+- Token của lõi có phạm vi hẹp nhất, nên extension xấu chỉ làm được điều token cho phép (R3'').
+- Hướng dẫn cài nói rõ cả hai điều trên.
 
 ## Phép thử xóa
 
@@ -36,13 +39,13 @@ Mỗi phần phải trả lời: xóa nó đi thì hỏng cái gì. Phần nào 
 
 | Phần trong lõi | Xóa đi thì | Vì sao vẫn ở lõi |
 |---|---|---|
-| Reconciler theo head | Sự kiện lặp, đến muộn hay crash sinh comment trùng | Không phần nào khác giữ được tính đúng của chuỗi sự kiện |
+| Reconciler theo head, kèm marker | Sự kiện lặp, đến muộn hay crash sinh comment trùng | Không phần nào khác giữ được tính đúng của chuỗi sự kiện ([ADR-22](../adr/0022-core-test-and-marker.md)) |
 | Bên ghi forge | Không còn chỗ đăng, hoặc mỗi adapter tự gọi API ghi của forge | Gom mọi lệnh ghi về một chỗ có danh sách động từ đóng ([ADR-18](../adr/0018-closed-verb-list.md)) |
 | Bộ nạp luật | MR sửa luật sẽ đổi được cách bot review chính nó | Luật từ nhánh mặc định là bất biến, không phải tùy chọn |
 | Luật bằng chứng | Finding thiếu bằng chứng vẫn đăng được, kể cả từ extension | Phải kiểm sau mọi hook, nên không thể là hook |
 | Hợp đồng Finding | Mỗi engine và mỗi extension tự định nghĩa kiểu riêng | Là eo thắt duy nhất giữa engine, extension và forge |
 
-Với extension thì phép thử ngược lại: xóa một extension phải chỉ mất đúng tính năng đó, không mất bất biến nào. Extension nào xóa đi mà một bất biến mất theo thì nó đang nằm sai chỗ.
+Với extension thì phép thử ngược lại: xóa một extension phải chỉ mất đúng tính năng đó, không mất bất biến nào. Ví dụ: xóa hook dedupe và lỗi thời thì comment lỗi thời không được đóng, nhưng 3 bất biến của lõi vẫn giữ. Extension nào xóa đi mà một bất biến mất theo thì nó đang nằm sai chỗ.
 
 ## Hợp đồng đóng băng
 

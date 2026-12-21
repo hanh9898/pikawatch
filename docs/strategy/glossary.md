@@ -6,7 +6,7 @@
 |---|---|---|
 | Control plane / controller / control loop | Bộ điều phối MR đưa trạng thái hiện tại về trạng thái mong muốn | https://kubernetes.io/docs/concepts/architecture/controller/ |
 | Trusted Computing Base (TCB) | Phần phải tin: 5 phần của lõi cộng hộp ngoài | https://en.wikipedia.org/wiki/Trusted_computing_base |
-| Reference monitor | Bên ghi forge: mọi lệnh ghi đi qua một chỗ, với danh sách động từ đóng | https://en.wikipedia.org/wiki/Reference_monitor |
+| Reference monitor | Cơ chế mà mọi truy cập bắt buộc phải đi qua. Bên ghi forge của Pikawatch gom mọi lệnh ghi về một chỗ, nhưng không phải reference monitor theo nghĩa an toàn, vì extension trong cùng tiến trình đi vòng được ([ADR-20](../adr/0020-extensions-are-trusted-code.md)) | https://en.wikipedia.org/wiki/Reference_monitor |
 | Sandbox / isolation | Hộp ngoài cho engine | https://github.com/earendil-works/pi/blob/9943277c50c5f3f3a55b566b37b44009e2f0f3ab/packages/coding-agent/docs/security.md |
 | Separation of mechanism and policy | Lõi giữ cơ chế, resource giữ luật | https://en.wikipedia.org/wiki/Separation_of_mechanism_and_policy |
 | Microkernel | Lõi tự xây tối thiểu, dịch vụ ở biên | https://en.wikipedia.org/wiki/Microkernel |

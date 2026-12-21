@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- ADR-11: Steward ships in 0.1, off by default, with a core `push` verb and config-driven scope and sensitive-file policy with safe defaults.
+- ADR-11: Steward ships in 0.1, off by default, with config-driven scope. Its core `push` verb and sensitive-file policy are later replaced (ADR-14, then ADR-21).
 - ADR-12: four run modes (`local`, `watch`, `ci`, `webhook`), coding agents as engines, and API key or OAuth credentials in 0.1.
 - `macro.md`: adoption gates (owner on every MR, colleagues self-install, outside users).
 - GitHub workflows for Claude Code Action: an automatic review of each non-draft pull request against `AGENTS.md` on the default branch, and replies to `@claude` mentions. Both need the `CLAUDE_CODE_OAUTH_TOKEN` repository secret. Actions are pinned to commit SHAs, and the review job runs with the workflow token, limited by its `permissions` block.
@@ -21,9 +21,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - ADR-13 to ADR-19 record the macro review decisions: configuration is data only; Steward suggests by default and pushes only when branch CI gets no secrets; shell rules follow two trust levels; `defect-only` is dropped; contract tests per port replace the test matrix; the forge writer's verb list is closed; Finding gains `range`, `scope` and head-file evidence and freezes before 1.0.
 - `macro.md` keeps principles only: version notes, decision lists and the trade-off location column are removed; architecture moves to `docs/reference/architecture.md`; Pi principles R10, R11 and R16 are added.
 - `micro.md` is the single home of contract fields; it gains CI log and assigned-MR reads, forge capability flags, the rule merge order, the trust-level table and an engine version check.
-- `macro.md` crux moves from clean comments to running on the user's own engine and identity with `Developer` access; clean comments stay a core invariant. PR-Agent and engine vendors' actions are added as alternatives. Milestone 0.2 becomes measured stewardship.
+- `macro.md` crux moves from clean comments to safety with three parties (repository owner, merge request author, engine); running on the user's own tools and a small self-built part become constraints. Clean comments stay a minimum condition. PR-Agent and engine vendors' actions are added as alternatives. Milestone 0.2 becomes measured stewardship, measured against a baseline and by the rate of applied suggestions.
 - The repository is documentation only. Entry docs and every document that described the prototype as present were rewritten.
 - `macro.md` is reorganised, and release channels moved to `micro.md`.
+- ADR-20 to ADR-23 record the second macro review: extensions are trusted code installed by the operator and never loaded from the reviewed repository; the core loses the `push` verb, so Steward patches are suggestions on the forge or are applied in the operator's local worktree (ADR-14 is replaced); the marker belongs to the core and the core test keeps three invariants; the evidence rule is described as blocking invented quotes, and merge-request-level findings must quote the diff.
+- `macro.md` no longer claims all four run modes work with `Developer` access: `local` and `watch` do, while `ci` and `webhook` need a higher role once. Sources are in `micro.md`.
+- `macro.md` compares PR-Agent from its README and configuration: identity is configurable there too, so unique attributes shrink to two. Operational trade-offs move to `micro.md`; the gate goal of fewer manual approvals is dropped; adoption gate 1 becomes a condition to close 0.1, with a cut rule that finishes `local` and `watch` first.
 
 ## 0.0.1 - 2026-12-18
 
