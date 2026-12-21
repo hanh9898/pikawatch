@@ -47,7 +47,7 @@
     - `docs-check` đếm commit có tiêu đề `Revert "` trong `breaker.window` merge gần nhất của default branch (mục tiêu: 20).
     - Đạt `breaker.maxReverts` (mục tiêu: 3) thì mọi PR đỏ, trừ PR chỉ gồm revert.
     - Owner mở lại bằng cách ghi SHA vào `breaker.resetAfter` trong `.github/swarm.json`. Đây là file cổng, nên chỉ owner duyệt được.
-    - PR chỉ đổi đúng trường `breaker.resetAfter` thì qua được breaker đang mở. Đổi bất kỳ trường nào khác thì không.
+    - PR chỉ đổi đúng trường `breaker.resetAfter` thì qua được breaker đang mở. Đổi bất kỳ trường nào khác thì không. Giá trị mới phải là SHA dài ít nhất 7 ký tự của một commit đã có trên default branch.
     - Các ngưỡng nằm trong `.github/swarm.json`, đọc từ default branch.
   - **Tài liệu cho agent.**
     - `AGENTS.md` là bản đồ ngắn, chỉ tới `docs/`. `docs-check` chặn khi nó dài quá `agentsMaxLines` (mục tiêu: 120). Macro check vẫn nằm trong `AGENTS.md`, vì review agent đọc nó.

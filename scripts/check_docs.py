@@ -240,8 +240,24 @@ def is_reset_only(base, head):
     for config in (before, after):
         if not isinstance(config.get("breaker"), dict):
             return False
+    reset = after["breaker"].get("resetAfter")
+    if not valid_reset(reset, base):
+        return False
+    for config in (before, after):
         config["breaker"].pop("resetAfter", None)
     return before == after
+
+
+def valid_reset(reset, base):
+    """A reset must name a commit, by at least 7 hex digits, that the base branch already contains."""
+    if not isinstance(reset, str) or not re.fullmatch(r"[0-9a-f]{7,40}", reset):
+        return False
+    try:
+        full = git("rev-parse", "--verify", "--quiet", f"{reset}^{{commit}}").strip()
+        subprocess.run(["git", "merge-base", "--is-ancestor", full, base], check=True, capture_output=True)
+    except subprocess.CalledProcessError:
+        return False
+    return True
 
 
 def check_pause():
