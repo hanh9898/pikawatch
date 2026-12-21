@@ -482,7 +482,7 @@ PR-Agent là phương án gần nhất. Bảng dưới ghi những gì Pikawatch
 
 ### Kiến trúc (tóm tắt)
 
-Pikawatch chia theo package như Pi: mỗi tính năng nằm trong đúng một package. Ranh giới package được enforce bằng tool, không bằng quy ước. Core không biết mình chạy từ đâu. Adapter cắm vào core qua contract. Shell quyết định cách chạy. Bảng package, deletion test và lịch freeze contract ở [reference/architecture.md](../reference/architecture.md).
+Pikawatch chia theo package như Pi: mỗi tính năng nằm trong đúng một package. Ranh giới package được enforce bằng tool, không bằng quy ước. Core không biết mình chạy từ đâu. Adapter cắm vào core qua contract. Shell quyết định cách chạy. Bảng package, deletion test và lịch freeze contract ở [reference/architecture.md](../reference/architecture.md). Nhóm tính năng và diagram đối chiếu với hệ sinh thái Pi ở [reference/system-design.md](../reference/system-design.md).
 
 ---
 

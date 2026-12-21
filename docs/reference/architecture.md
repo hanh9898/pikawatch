@@ -6,7 +6,7 @@
 
 Pi chia theo package, không theo tầng khái niệm. Mỗi package có một `package.json`, nên ranh giới do module system cưỡng chế, không chỉ là quy ước trên giấy. Repo Pi có 12 package (layout ở commit `9943277c`, đọc ngày 18/12/2026; phép đếm này chưa ghi trong [`pi-audit-report.md`](../strategy/pi-audit-report.md), cần đo lại): `agent`, `ai`, `coding-agent`, `tui`, `evals`, `schema`, `env`, `mcp`, `durable`, `telemetry`, `chord`, `codemode`.
 
-Pikawatch làm theo cách đó. Mỗi tính năng nằm trong đúng một package. Core không biết mình được chạy từ đâu. Adapter cắm vào core qua contract. Shell quyết định cách chạy.
+Pikawatch làm theo cách đó. Mỗi tính năng nằm trong đúng một package. Diagram và nhóm tính năng theo lớp ở [system-design.md](system-design.md). Core không biết mình được chạy từ đâu. Adapter cắm vào core qua contract. Shell quyết định cách chạy.
 
 | Package | Chứa gì | Contract | Cưỡng chế |
 |---|---|---|---|

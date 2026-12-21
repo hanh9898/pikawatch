@@ -11,5 +11,6 @@
 | [adr/](adr/README.md) | Vietnamese | Ten deliberate decisions that diverge from Pi |
 | [reference/model.md](reference/model.md) | Vietnamese | Object model, target repo layout, repo standards |
 | [reference/architecture.md](reference/architecture.md) | Vietnamese | Packages, deletion test, contract freeze schedule |
+| [reference/system-design.md](reference/system-design.md) | Vietnamese | Feature groups and system design diagrams, mapped to the Pi ecosystem |
 
 The tutorial, how-to and explanation sections planned in the target layout are documentation work, not code: they are written from the design as the design settles.
