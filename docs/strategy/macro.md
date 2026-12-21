@@ -11,7 +11,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
   3. Bộ nạp luật, chỉ nạp từ nhánh mặc định.
   4. Luật "không có bằng chứng thì không đăng".
   5. Hợp đồng Finding.
-- **Phép thử lõi**: xóa hết extension có sẵn mà vẫn giữ 3 bất biến — không đăng thiếu bằng chứng, không đăng sai head, chạy lại trên cùng head không ghi thêm ([ADR-22](../adr/0022-core-test-and-marker.md)). Số dòng là hệ quả, không phải mục tiêu.
+- **Phép thử lõi**: xóa hết extension có sẵn mà vẫn giữ 3 bất biến — không đăng thiếu bằng chứng, không đăng sai head, sự kiện gửi lặp hay đến muộn không ghi thêm ([ADR-22](../adr/0022-core-test-and-marker.md)). Số dòng là hệ quả, không phải mục tiêu.
 - **An toàn nằm ở hộp ngoài và ở phạm vi token**: engine chạy dưới user, container hoặc sandbox riêng, không có token, không gọi mạng tới forge. Token của lõi chỉ có quyền thấp nhất đủ dùng.
 - **Mọi thứ khác là extension**, gồm Verify, dedupe, cap, danh tính, Steward, gate và bộ ngắt. Extension có sẵn trong gói và thay được (R6). Extension là mã được tin như chính bản cài: chỉ người vận hành cài, không bao giờ nạp từ repo được review ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). Cấu hình chỉ chứa dữ liệu; muốn hành vi khác thì thay extension ([ADR-13](../adr/0013-config-is-data.md)).
 - **Injection ở mức nội dung nằm ngoài ranh giới bảo đảm, giống Pi** ([ADR-8](../adr/0008-injection-content-out-of-scope.md)). Sản phẩm giới hạn thiệt hại thay vì hứa chặn: hộp ngoài, lõi không có động từ approve, chế độ nháp mặc định cho tài khoản cá nhân, gate không xanh chỉ vì LLM im lặng.
@@ -124,7 +124,7 @@ Cách giải: **không xây agent, xây bộ điều phối MR**.
 1. **Không tự viết agent.** Vòng lặp agent, provider, nén ngữ cảnh và tool thuộc về engine.
 2. **MR là đơn vị trạng thái; forge là nguồn sự thật.**
    - Mỗi sự kiện quy về câu hỏi "ở head này đã đăng gì, còn thiếu gì".
-   - Comment đã đăng tự mang khóa nhận diện, nên chạy lại sau crash vẫn không trùng. Tệp trạng thái chỉ là bộ nhớ đệm.
+   - Comment đã đăng tự mang khóa nhận diện, nên crash ngay sau khi đăng không gây trùng. Tệp trạng thái chỉ là bộ nhớ đệm.
 3. **Lõi nhỏ, mọi thứ khác là extension.**
    - Thêm tính năng bằng extension không được sửa lõi: Verify, dedupe, cap, danh tính và bộ ngắt đều phải thêm vào với 0 dòng sửa lõi.
    - Extension có sẵn cũng thay được (R6).
@@ -147,7 +147,7 @@ Cách giải: **không xây agent, xây bộ điều phối MR**.
    - **Reconciler theo head**:
      - Bỏ qua sự kiện của head cũ.
      - Đọc lại comment bot đã đăng trên forge, giao job cho engine, cho kết quả đi qua các extension, kiểm lại luật bằng chứng, rồi chỉ đăng phần mới và đóng phần extension yêu cầu đóng.
-     - Mỗi comment mang khóa nhận diện (marker), nên chạy lại sau crash không ghi thêm ([ADR-22](../adr/0022-core-test-and-marker.md)).
+     - Mỗi comment mang khóa nhận diện (marker), nên crash ngay sau khi đăng không gây trùng ([ADR-22](../adr/0022-core-test-and-marker.md)). Ca crash rồi engine diễn đạt khác khi chạy lại chưa đo.
    - **Bên ghi forge**: mọi lệnh ghi đi qua đây, với danh sách động từ đóng ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md)). Không có approve, merge, push, force-push hay xóa nhánh. Token chỉ nằm trong tiến trình lõi; engine không chạm được token. Extension chạy trong tiến trình đó nên có quyền ngang lõi. Vì vậy danh sách động từ là kỷ luật thiết kế cho extension tử tế, không phải ranh giới an toàn (R3', [ADR-20](../adr/0020-extensions-are-trusted-code.md)).
    - **Bộ nạp luật từ nhánh mặc định**: gộp nhiều tệp luật theo thứ tự cố định, và không bao giờ đọc luật từ nhánh MR.
    - **Luật bằng chứng**: Finding phải trích đúng một đoạn có trong diff hoặc trong tệp ở head. Finding cấp MR phải trích ít nhất một đoạn trong diff. Luật chặn trích dẫn không có thật, không chặn nhận định sai ([ADR-23](../adr/0023-evidence-rule-scope.md)). Luật được kiểm lại sau khi mọi extension chạy xong, nên extension không gỡ được nó qua giao diện hook.
@@ -342,7 +342,7 @@ Một người phát triển và vận hành trên nguồn lực cá nhân: GitH
 
 1. **Tầng 0 (không tốn token, chạy trên mọi thay đổi code)**:
    - Engine giả (kể cả engine có ý đồ xấu và engine nhẹ dạ), forge giả, chuỗi push thật phát lại offline.
-   - Chứng minh lõi: sự kiện lặp và đến muộn không ghi thêm; crash ngay sau khi đăng không gây trùng; luật chỉ nạp từ nhánh mặc định; Finding không bằng chứng bị chặn; chạy không cache không đăng lại comment người đã đóng; hai lượt cùng lúc không đăng trùng.
+   - Chứng minh lõi: sự kiện lặp và đến muộn không ghi thêm; crash ngay sau khi đăng không gây trùng; crash rồi engine diễn đạt khác khi chạy lại (ca chưa đo, [ADR-22](../adr/0022-core-test-and-marker.md)); luật chỉ nạp từ nhánh mặc định; Finding không bằng chứng bị chặn; chạy không cache không đăng lại comment người đã đóng; hai lượt cùng lúc không đăng trùng.
    - Chứng minh hộp ngoài: engine xấu ghi thẳng 0 lần, không lấy được token.
    - Chứng minh Steward: lõi không đẩy commit nào; không đề xuất ngoài phạm vi cấu hình.
    - Bộ kiểm hợp đồng cho từng port; mỗi adapter phải qua bộ của port mình.

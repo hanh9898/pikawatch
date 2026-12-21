@@ -45,7 +45,7 @@
 - **Thử luật cục bộ**: `--rules <tệp>` bọc bên đọc forge để `defaultBranchFile` trả về tệp cục bộ. Không sửa lõi.
 - **Tuần tự theo MR**: webhook xếp hàng theo khóa `repo#mr` trong tiến trình; mẫu GitLab CI dùng `resource_group`, mẫu GitHub Actions dùng `concurrency` theo số PR.
 - **Ngưỡng diff**: `settings.maxDiffLines`; vượt thì adapter Engine trả rỗng và vỏ báo một dòng "MR quá lớn để review tự động".
-- **Không tự viết thử lại**: forge lỗi hoặc giới hạn tốc độ thì vỏ báo lỗi rõ và thoát mã khác 0 để CI hiện đỏ. Lượt sau chạy lại an toàn vì không ghi trùng.
+- **Không tự viết thử lại**: forge lỗi hoặc giới hạn tốc độ thì vỏ báo lỗi rõ và thoát mã khác 0 để CI hiện đỏ. Lượt sau nhận ra phần đã đăng qua marker. Nếu engine chạy lại và diễn đạt khác thì có thể trùng; ca này chưa đo ([ADR-22](../adr/0022-core-test-and-marker.md)).
 - **Máy CI không giữ cache**: reconciler đọc lại từ forge cả comment bot đã đăng mà người dùng đã đóng, để không đăng lại thứ người đã gạt đi.
 - **Quét secret trước job**: tùy chọn, gọi công cụ quét có sẵn (ví dụ gitleaks) trên diff; thấy secret thì không giao job.
 - **Chi phí**: engine in số token ra stderr dạng JSON một dòng; vỏ ghi vào nhật ký; `pikawatch doctor` cộng tổng.
