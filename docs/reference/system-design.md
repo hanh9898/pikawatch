@@ -341,11 +341,11 @@ Không làm: 13 routing model và model dự phòng; 39 thêm forge (Azure DevOp
 
 ## 8. Phép thử tinh thần Pi cho tính năng mới
 
-Trước khi thêm tính năng thứ 59 trở đi, trả lời theo thứ tự. Thứ tự này đi theo Tenet 3 của [macro.md](../strategy/macro.md).
+Trước khi thêm tính năng thứ 59 trở đi, trả lời theo thứ tự. Thứ tự này đi theo T3, và mỗi bước dẫn bất biến nó bảo vệ ([macro.md](../strategy/macro.md#bất-biến-kiểm-được)).
 
-1. Engine có sẵn làm được không? Có thì dùng engine, không tự viết.
-2. Resource dạng file làm được không (luật, prompt file, hướng dẫn)? Có thì dừng ở đó.
-3. Extension hay adapter làm được không? Có thì làm extension, mặc định tắt nếu nó đăng thêm gì lên MR.
-4. Phải sửa core, thêm verb hay thêm đích ghi? Cần ADR mới kèm số đo, như [ADR-33](../adr/0033-description-verb.md), [ADR-36](../adr/0036-label-verb.md), [ADR-40](../adr/0040-issue-target-for-comment-and-label.md).
-5. Tính năng có chạy code của MR không? Có thì chạy trong sandbox, cần `authorCanPush`, output do shell ghi.
-6. Tính năng có giữ trạng thái không? Trạng thái phải nằm trong file đọc được (log, `AGENTS.md`, marker trên forge), không trong memory ẩn hay DB.
+1. Engine có sẵn làm được không? Có thì dùng engine, không tự viết (P1, N1).
+2. Resource dạng file làm được không (luật, prompt file, hướng dẫn)? Có thì dừng ở đó (D7).
+3. Extension hay adapter làm được không? Có thì làm extension, mặc định tắt nếu nó đăng thêm gì lên MR (I1, N9).
+4. Phải sửa core, thêm verb hay thêm đích ghi? Cần ADR mới kèm số đo, như [ADR-33](../adr/0033-description-verb.md), [ADR-36](../adr/0036-label-verb.md), [ADR-40](../adr/0040-issue-target-for-comment-and-label.md) (I2, I7).
+5. Tính năng có chạy code của MR không? Có thì chạy trong sandbox, cần `authorCanPush`, output do shell ghi (I11, I5).
+6. Tính năng có giữ trạng thái không? Trạng thái phải nằm trong file đọc được (log, `AGENTS.md`, marker trên forge), không trong memory ẩn hay DB (I12, N6).

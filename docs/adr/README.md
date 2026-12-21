@@ -10,6 +10,25 @@ ADR 0001–0010 ghi thiết kế của prototype 0.0.1. Prototype này đã bị
 
 ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày. ADR 0020–0024 ghi quyết định từ lần review macro thứ hai. ADR 0025–0028 ghi quyết định từ lần review thứ ba. ADR 0029–0030 ghi các điểm vượt PR-Agent mà vẫn giữ tinh thần Pi. ADR 0031–0034 ghi core value nhiều option và 10 tính năng cốt lõi ngang PR-Agent. ADR 0035–0038 ghi thêm 28 tính năng của PR-Agent. ADR 0039–0040 ghi thêm 10 tính năng từ PR-Agent, GitLab Duo, Claude Code Action và Backlog.com. ADR 0041 ghi 10 tính năng sáng tạo. Mỗi ADR nói rõ nó thay ADR nào.
 
+## Khi nào cần ADR
+
+Ngưỡng này học từ khái niệm "substantial change" trong quy trình RFC của Rust (README của `rust-lang/rfcs`).
+
+Bắt buộc có ADR mới khi:
+- Đổi nội dung một mục có mã trong [macro.md](../strategy/macro.md): `C`, `P`, `D`, `T`, `N` hoặc `I`.
+- Thêm trách nhiệm core, verb, đích ghi của verb, port, hoặc trường contract.
+- Thêm option nới ranh giới an toàn, hoặc đổi giá trị mặc định của một option theo hướng kém an toàn hơn.
+- Đổi luật của hai trust level, hoặc đổi lịch freeze contract.
+
+Không cần ADR khi:
+- Thêm extension hoặc adapter đã qua contract test của port.
+- Thêm option có mặc định an toàn và không nới ranh giới ([ADR-31](0031-many-options-safe-defaults.md)).
+- Sửa câu chữ mà không đổi nghĩa.
+
+Chủ dự án vẫn có thể ghi một quyết định thành ADR dù chưa tới ngưỡng, như các ADR ghi tính năng.
+
+## Danh sách
+
 | ADR | Tên | Quyết định |
 |---|---|---|
 | [0001](0001-reconciler-in-core.md) | Core giữ trạng thái MR (reconciler) | giữ reconciler theo head trong core, gọn nhất có thể. |

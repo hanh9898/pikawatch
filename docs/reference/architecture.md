@@ -52,6 +52,15 @@ Mỗi phần phải trả lời được: xóa nó đi thì hỏng gì. Phần n
 
 Với extension thì deletion test đi theo chiều ngược lại. Xóa một extension chỉ được mất đúng tính năng đó, không được mất invariant nào. Ví dụ: xóa hook dedupe và stale thì comment stale không được đóng, nhưng 3 invariant của core vẫn giữ. Extension nào xóa đi mà kéo theo mất một invariant thì đang nằm sai chỗ.
 
+## Kiểm lệch hướng khi có code
+
+Các bất biến I1–I12 ở [macro.md](../strategy/macro.md#bất-biến-kiểm-được) phần lớn chưa có công cụ kiểm. Dưới đây là mục tiêu, bật lên khi có code:
+
+- **File bề mặt API**, học từ thư mục `api/` của Go: mỗi dòng là một tính năng API và trỏ về issue đề xuất đã chấp nhận nó (README của `golang/go/api`). File của Pikawatch liệt kê verb và đích ghi, port, trường của Finding, và từng option kèm mặc định và nơi đặt được. Mỗi dòng trỏ về một ADR. CI hỏng khi bề mặt đổi mà file không đổi. File này kiểm I2 và I6.
+- **Báo cáo số dòng core trên mỗi PR.** Số tăng thì PR phải dẫn ADR. Báo cáo này kiểm I7.
+- **Dependency check và import graph budget** như mục [Các package](#các-package): core không import extension hay adapter.
+- **Contract test cho từng port và replay test**, kiểm I4, I5, I10 ([ADR-17](../adr/0017-contract-tests-per-port.md)).
+
 ## Contract freeze
 
 Trường của từng contract ghi ở [micro.md](../strategy/micro.md#contract). Bảng này chỉ ghi nơi giữ và thời điểm freeze.

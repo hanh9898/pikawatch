@@ -17,6 +17,20 @@ Exception: `.github/workflows/claude-review.yml` and `.github/workflows/claude.y
 - Write the target, not a state that does not exist. Never describe removed code as present.
 - User-visible doc changes get a line under `Unreleased` in `CHANGELOG.md`.
 
+## Macro check
+
+`docs/strategy/macro.md` gives each principle a fixed code: `C` (core), `P` (Guiding Policy), `D` (Doctrine), `T` (Tenets), `N` (Non-Goals), `I` (checkable invariants). When reviewing a pull request, flag it if:
+
+- It changes the meaning of a coded item without adding a new ADR.
+- It adds a core responsibility, a write verb, a write target, a port or a contract field without an ADR that gives the core-line measurement (I1, I2, I7).
+- It adds an option that loosens a safety boundary and can be set outside the operator's global config, or it changes a default to a less safe value without an ADR (I6, ADR-31).
+- It contradicts a Non-Goal (N1–N10).
+- It defines a fact in a second place. Contract fields live only in `docs/strategy/micro.md#contract`, packages only in `docs/reference/architecture.md`, decisions only in `docs/adr/`, and the feature table only in `docs/strategy/macro.md` (I9).
+- It adds hidden state, or lets rules change without a human merge (I12).
+- Its description names no code it serves. Ask for the codes.
+
+The ADR threshold is in `docs/adr/README.md` under "Khi nào cần ADR".
+
 ## Conventions
 
 - One idea per sentence. Plain words; jargon goes to `docs/strategy/glossary.md`.

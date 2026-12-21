@@ -1,5 +1,11 @@
 ## What and why
 
+## Macro codes
+
+- Codes this PR serves (`C`, `P`, `D`, `T`, `N`, `I` in `docs/strategy/macro.md`):
+- Does it touch the core (C1–C5) or change a coded item? If yes, which ADR comes with it?
+- Does every new part pass the deletion test (`docs/reference/architecture.md#deletion-test`)?
+
 ## Checks
 
 - [ ] Relative links resolve

@@ -6,11 +6,11 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
 
 - **Sản phẩm là một orchestrator MR tự host. Agent là engine thay được.** Sản phẩm không tự viết agent loop.
 - **Core gồm 5 trách nhiệm cố định**:
-  1. Reconciler theo head, kèm marker trong mỗi comment.
-  2. Forge writer: mọi lệnh ghi đi qua một chỗ, với closed verb list (`comment`, `resolve`, `status`, `description`, `label`).
-  3. Rule loader, chỉ nạp từ default branch.
-  4. Evidence rule: "không có bằng chứng thì không đăng".
-  5. Finding contract.
+  1. **C1.** Reconciler theo head, kèm marker trong mỗi comment.
+  2. **C2.** Forge writer: mọi lệnh ghi đi qua một chỗ, với closed verb list (`comment`, `resolve`, `status`, `description`, `label`).
+  3. **C3.** Rule loader, chỉ nạp từ default branch.
+  4. **C4.** Evidence rule: "không có bằng chứng thì không đăng".
+  5. **C5.** Finding contract.
 - **Core test**: xóa hết extension có sẵn mà core vẫn giữ 3 invariant ([ADR-22](../adr/0022-core-test-and-marker.md)):
   - không đăng thiếu bằng chứng;
   - không đăng sai head;
@@ -27,6 +27,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
 - **Quy ước của tài liệu này**:
   - Thân bài dùng lời đơn giản. Thuật ngữ chuyên ngành giải thích ở [glossary](glossary.md).
   - Tên công cụ Pikawatch dùng và phiên bản chỉ ghi ở **Mục 4**. Mục 1 chỉ nêu tên các phương án thay thế, và lấy Pi làm chuẩn so sánh.
+  - Mỗi nguyên lý có một mã cố định: `C` (core), `P` (Guiding Policy), `D` (Doctrine), `T` (Tenets), `N` (Non-Goals), `I` (bất biến kiểm được). ADR, spec và PR trích mã khi viện dẫn. Đổi nội dung một mục có mã thì phải có ADR mới ([adr/](../adr/README.md#khi-nào-cần-adr)).
   - Tài liệu này ghi nguyên lý. Các trường của contract chỉ ghi ở [micro.md](micro.md#contract). Package và deletion test ở [reference/architecture.md](../reference/architecture.md). Quyết định ở [adr/](../adr/README.md).
   - Số đo của prototype để ở [`pi-audit-report.md`](pi-audit-report.md).
 
@@ -309,18 +310,18 @@ Cách giải: **không xây agent, xây orchestrator cho MR**.
 
 ### Guiding Policy (chính sách dẫn đường)
 
-1. **Không tự viết agent.** Agent loop, provider, context compaction và tool thuộc về engine.
-2. **MR là đơn vị trạng thái; forge là source of truth.**
+1. **P1. Không tự viết agent.** Agent loop, provider, context compaction và tool thuộc về engine.
+2. **P2. MR là đơn vị trạng thái; forge là source of truth.**
    - Mỗi sự kiện quy về câu hỏi "ở head này đã đăng gì, còn thiếu gì".
    - Comment đã đăng tự mang marker, nên crash ngay sau khi đăng không gây duplicate. File trạng thái chỉ là cache.
-3. **Core nhỏ, mọi thứ khác là extension.**
+3. **P3. Core nhỏ, mọi thứ khác là extension.**
    - Thêm tính năng bằng extension thì không được sửa core. Verify, dedupe, cap, identity và circuit breaker đều phải thêm vào với 0 dòng sửa core.
    - Extension có sẵn cũng thay được (R6).
    - Extension là code được tin, như bản cài (R17). Operator cài và pin phiên bản. Repo được review chỉ đóng góp dữ liệu (R7, [ADR-20](../adr/0020-extensions-are-trusted-code.md)).
    - Người dùng có nhiều option nhất có thể. Hành vi nào có nhiều cách hợp lý thì thành option, mặc định an toàn ([ADR-31](../adr/0031-many-options-safe-defaults.md)).
    - Evidence rule, closed verb list, sandbox và luật từ default branch không thành option nếu không có ADR. Option nới ranh giới an toàn chỉ đặt được ở config của operator.
    - Mỗi entry của package có import graph budget, kiểm trong CI (R10). Con số budget đặt khi có code.
-4. **An toàn ở sandbox, không ở code.**
+4. **P4. An toàn ở sandbox, không ở code.**
    - Engine chạy trong sandbox riêng, không có token và không có mạng tới forge.
    - Core không có verb approve, merge hay push, nên không cần code "cấm".
    - Scope của token do operator chọn. Giống Pi, người triển khai tự giới hạn credential (R3''). Tài liệu nói rõ hệ quả và chỉ cách thu hẹp ([ADR-20](../adr/0020-extensions-are-trusted-code.md)).
@@ -329,8 +330,8 @@ Cách giải: **không xây agent, xây orchestrator cho MR**.
    - Luật của shell suy từ hai trust level: operator tự gọi, hoặc external event ([ADR-15](../adr/0015-two-trust-levels.md)).
    - Ở `ci`, ai push được source branch thì điều khiển được pipeline. Vì vậy luật của shell chỉ chặn nội dung diff. Tác giả không được tin thì dùng `webhook` ([ADR-24](../adr/0024-ci-mode-boundary.md)).
    - Config file của engine trên nhánh MR được thay bằng bản ở default branch trước khi dispatch job. Lý do: engine tự nạp các file này từ worktree (R7, [ADR-27](../adr/0027-engine-config-from-default-branch.md)).
-5. **Chứng minh bằng replay chuỗi sự kiện MR thật.** Chất lượng đo bằng tỉ lệ false positive, độ ổn định qua nhiều run, và số comment duplicate hoặc stale. Không đo bằng "task xong".
-6. **Tài liệu đi theo chủ sở hữu (R16).** Khi có code, tài liệu tham chiếu (CLI, config, marker, log) nằm trong package sở hữu nó. `docs/` gốc chỉ giữ chiến lược, ADR và glossary.
+5. **P5. Chứng minh bằng replay chuỗi sự kiện MR thật.** Chất lượng đo bằng tỉ lệ false positive, độ ổn định qua nhiều run, và số comment duplicate hoặc stale. Không đo bằng "task xong".
+6. **P6. Tài liệu đi theo chủ sở hữu (R16).** Khi có code, tài liệu tham chiếu (CLI, config, marker, log) nằm trong package sở hữu nó. `docs/` gốc chỉ giữ chiến lược, ADR và glossary.
 
 ### Coherent Actions (4 trụ cột hành động kiến trúc)
 
@@ -397,30 +398,30 @@ Cách giải: **không xây agent, xây orchestrator cho MR**.
 
 ### Product Doctrine (những điều không đổi)
 
-- **Chủ quyền thuộc về người dùng**: source code, key, engine, lịch sử run, luật và identity hiển thị đều nằm trong tay operator. Không cloud trung gian, không khóa vào hãng AI, không ép AI attribution.
-- **Engine là commodity, trạng thái MR là sản phẩm.**
-- **Không bán model, không bán token**: model, API key và subscription là của người dùng. Sản phẩm không đứng giữa và không tính phí theo lượt.
-- **Core nhỏ đến mức đọc hết được; mọi thứ khác thay được.**
-- **An toàn đến từ giới hạn thứ engine chạm tới, không từ lời cấm.**
-- **Im lặng có kỷ luật**: thiếu bằng chứng thì không đăng. Niềm tin của người đọc là tài nguyên khan hiếm nhất.
-- **File thuần là giao diện; forge là source of truth.**
-- **Không hộp đen ở phần của mình**: mỗi run đọc lại được đầu vào, đầu ra và quyết định của core, tức là tốn bao nhiêu, vì sao đăng hay không đăng. Engine báo thêm được bao nhiêu (đã đọc gì, gọi gì) thì ghi bấy nhiêu.
-- **Floor thấp, ceiling mở**: kỹ sư quyền `Developer` chạy được ngay. Tổ chức mở lên webhook trên cùng core.
+- **D1. Chủ quyền thuộc về người dùng**: source code, key, engine, lịch sử run, luật và identity hiển thị đều nằm trong tay operator. Không cloud trung gian, không khóa vào hãng AI, không ép AI attribution.
+- **D2. Engine là commodity, trạng thái MR là sản phẩm.**
+- **D3. Không bán model, không bán token**: model, API key và subscription là của người dùng. Sản phẩm không đứng giữa và không tính phí theo lượt.
+- **D4. Core nhỏ đến mức đọc hết được; mọi thứ khác thay được.**
+- **D5. An toàn đến từ giới hạn thứ engine chạm tới, không từ lời cấm.**
+- **D6. Im lặng có kỷ luật**: thiếu bằng chứng thì không đăng. Niềm tin của người đọc là tài nguyên khan hiếm nhất.
+- **D7. File thuần là giao diện; forge là source of truth.**
+- **D8. Không hộp đen ở phần của mình**: mỗi run đọc lại được đầu vào, đầu ra và quyết định của core, tức là tốn bao nhiêu, vì sao đăng hay không đăng. Engine báo thêm được bao nhiêu (đã đọc gì, gọi gì) thì ghi bấy nhiêu.
+- **D9. Floor thấp, ceiling mở**: kỹ sư quyền `Developer` chạy được ngay. Tổ chức mở lên webhook trên cùng core.
 
 ### Tenets (thứ tự ưu tiên khi xung đột)
 
-1. **Security boundary thắng mọi thứ**:
+1. **T1. Security boundary thắng mọi thứ**:
    - Hành động nào không giới hạn được bằng sandbox, hoặc bằng việc core không có verb đó, thì dừng ở mức đề xuất cho con người.
    - Không dựa vào prompt, model hay cơ chế an toàn riêng của một engine.
-2. **Trước 0.1, core gọn thắng backward compatibility**:
+2. **T2. Trước 0.1, core gọn thắng backward compatibility**:
    - Thiết kế nào làm phình core hoặc tạo trạng thái ẩn thì xóa và làm lại, không giữ shim.
    - Giao diện extension freeze ở 0.1. Finding contract freeze trước 1.0 ([ADR-19](../adr/0019-wider-finding-freeze-before-1-0.md)).
-3. **Dùng lại trước, extension sau, core cuối cùng**:
+3. **T3. Dùng lại trước, extension sau, core cuối cùng**:
    - Engine có sẵn làm được thì không tự viết.
    - Extension, resource hay sandbox làm được thì không đưa vào core.
    - Phép thử: thêm tính năng mà phải sửa core thì phải giải trình bằng số đo và ADR.
-4. **Nhiều option, mặc định an toàn**: hành vi nào có nhiều cách hợp lý thì cho người dùng chọn. Giá trị mặc định là lựa chọn an toàn nhất. Phần trùng lặp thì cắt. Đây là lệch có chủ ý so với nguyên lý config tối thiểu của Pi ([ADR-31](../adr/0031-many-options-safe-defaults.md)).
-5. **Con người giữ quyền merge cuối cùng.**
+4. **T4. Nhiều option, mặc định an toàn**: hành vi nào có nhiều cách hợp lý thì cho người dùng chọn. Giá trị mặc định là lựa chọn an toàn nhất. Phần trùng lặp thì cắt. Đây là lệch có chủ ý so với nguyên lý config tối thiểu của Pi ([ADR-31](../adr/0031-many-options-safe-defaults.md)).
+5. **T5. Con người giữ quyền merge cuối cùng.**
 
 ### Strategic Trade-offs
 
@@ -469,16 +470,35 @@ PR-Agent là phương án gần nhất. Bảng dưới ghi những gì Pikawatch
 
 ### Non-Goals (những thứ cố ý từ chối)
 
-- Không tự viết agent, provider layer hay harness mới.
-- Không dựng permission system, policy engine hay "chế độ an toàn" trong process.
-- Không có verb merge, approve, push, force-push hay xóa nhánh trong core.
-- Không ép branding, trailer hay AI attribution.
-- Không đưa framework multi-agent hay trạng thái plan ẩn vào core.
-- Không dựng DB, dashboard ROI hay đo năng suất cá nhân.
-- Không làm giao diện thay thế màn hình diff của forge.
-- Không dựng cloud sandbox chạy toàn ứng dụng.
-- Không bật sẵn đầu ra trang trí MR.
-- Không vận hành SaaS thu phí theo lượt.
+- **N1.** Không tự viết agent, provider layer hay harness mới.
+- **N2.** Không dựng permission system, policy engine hay "chế độ an toàn" trong process.
+- **N3.** Không có verb merge, approve, push, force-push hay xóa nhánh trong core.
+- **N4.** Không ép branding, trailer hay AI attribution.
+- **N5.** Không đưa framework multi-agent hay trạng thái plan ẩn vào core.
+- **N6.** Không dựng DB, dashboard ROI hay đo năng suất cá nhân.
+- **N7.** Không làm giao diện thay thế màn hình diff của forge.
+- **N8.** Không dựng cloud sandbox chạy toàn ứng dụng.
+- **N9.** Không bật sẵn đầu ra trang trí MR.
+- **N10.** Không vận hành SaaS thu phí theo lượt.
+
+### Bất biến kiểm được
+
+Mỗi dòng gom một nhóm nguyên lý ở trên thành thứ máy hoặc review bot kiểm được. Cột "Từ khi" ghi "Có code" là mục tiêu, chưa có công cụ kiểm.
+
+| Mã | Bất biến | Nguồn | Kiểm bằng | Từ khi |
+|---|---|---|---|---|
+| I1 | Core chỉ có C1–C5 | P3, D4, T3 | Deletion test ([architecture.md](../reference/architecture.md#deletion-test)); thêm trách nhiệm phải có ADR kèm số dòng sửa core | Ngay |
+| I2 | Closed verb list: chỉ các verb và đích ghi đã có ADR | C2, N3 | File bề mặt API | Có code |
+| I3 | Engine không cầm token forge, không có mạng tới forge | P4, D5, T1 | Ca Tier 0 với malicious engine | Có code |
+| I4 | Luật và config của engine chỉ đọc từ default branch | C3 | Contract test của rule loader | Có code |
+| I5 | Không bằng chứng thì không đăng; evidence rule chạy lại sau mọi hook | C4, D6 | Contract test của Finding | Có code |
+| I6 | Option nới ranh giới an toàn chỉ đặt ở config của operator; mặc định là lựa chọn an toàn nhất | T4, P3 ([ADR-31](../adr/0031-many-options-safe-defaults.md)) | Review bot; file bề mặt API ghi mặc định và nơi đặt được của từng option | Ngay |
+| I7 | Thêm tính năng không sửa core; sửa core phải có ADR kèm số đo | P3, T3 | Báo cáo số dòng core trên mỗi PR | Có code |
+| I8 | Không có permission system trong process | N2, P4 | Review bot | Ngay |
+| I9 | Mỗi sự thật chỉ ghi ở một chỗ: trường contract ở micro, package ở architecture, quyết định ở ADR, bảng tính năng ở macro | P6 | Review bot | Ngay |
+| I10 | Mọi quyết định của core tái tạo được từ chuỗi sự kiện | P2, P5, D8 | Replay test | Có code |
+| I11 | Code của MR chỉ chạy trong sandbox, và chỉ khi `authorCanPush` | P4, T1 ([ADR-28](../adr/0028-steward-author-filter.md), [ADR-29](../adr/0029-verify-by-running-commands.md)) | Ca Tier 0 với MR từ fork | Có code |
+| I12 | Không có memory ẩn: trạng thái nằm trong file đọc được (log, `AGENTS.md`, marker trên forge), luật chỉ đổi khi người merge | D7, N5, N6 | Review bot | Ngay |
 
 ### Kiến trúc (tóm tắt)
 
@@ -637,6 +657,7 @@ Một người phát triển và vận hành trên nguồn lực cá nhân: GitH
    - Chứng minh Steward: core không push commit nào; không có suggestion ngoài scope đã config; không chạy trên MR từ fork hay của tác giả không có quyền push.
    - Contract test cho từng port. Mỗi adapter phải qua contract test của port mình.
    - Đo số dòng sửa core cho mỗi extension mới.
+   - Mục tiêu khi có code: file bề mặt API và báo cáo số dòng core chạy trong CI ([architecture.md](../reference/architecture.md#kiểm-lệch-hướng-khi-có-code)).
 2. **Tier 1 (ít token hoặc dùng quota sẵn có, chạy khi đổi prompt, luật, model hoặc engine)**:
    - Eval set nhỏ, cân bằng giữa diff có lỗi thật và clean diff.
    - Phân loại lỗi từ trace thật.
@@ -646,6 +667,8 @@ Một người phát triển và vận hành trên nguồn lực cá nhân: GitH
    - **GitLab self-hosted demo**: kiểm trọn vòng webhook, floor quyền `Developer`, identity bot và cá nhân, hai loại engine trong sandbox, Steward đề xuất sửa CI fail.
    - **GitHub demo và PR trong fork**: kiểm port Forge GitHub trong đúng trust boundary của fork.
    - **Đóng góp open source thật**: chạy cục bộ hoặc chỉ đọc trước khi mở PR sang upstream.
+
+**Rà lệch hướng ở mỗi mốc 0.x**: đối chiếu bảng bất biến (I1–I12) với [pi-audit-report.md](pi-audit-report.md) và với code thật. Bất biến nào không còn đúng thì viết ADR mới, không sửa thẳng bảng.
 
 ---
 
