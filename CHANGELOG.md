@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - ADR-11: Steward ships in 0.1, off by default, with a core `push` verb and config-driven scope and sensitive-file policy with safe defaults.
 - ADR-12: four run modes (`local`, `watch`, `ci`, `webhook`), coding agents as engines, and API key or OAuth credentials in 0.1.
 - `macro.md`: adoption gates (owner on every MR, colleagues self-install, outside users).
+- GitHub workflows for Claude Code Action: an automatic review of each non-draft pull request against `AGENTS.md` on the default branch, and replies to `@claude` mentions. Both need the `CLAUDE_CODE_OAUTH_TOKEN` repository secret.
 
 ### Changed
 
