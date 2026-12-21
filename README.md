@@ -24,6 +24,7 @@ Inspired by [Pi](https://github.com/earendil-works/pi) (small core, extensions o
 | [docs/strategy/pi-audit-report.md](docs/strategy/pi-audit-report.md) | The Pi yardstick and the measurements taken on the prototype (Vietnamese) |
 | [docs/adr/README.md](docs/adr/README.md) | Ten decisions that diverge from Pi (Vietnamese) |
 | [docs/reference/model.md](docs/reference/model.md) | Object model and target repository layout (Vietnamese) |
+| [docs/reference/architecture.md](docs/reference/architecture.md) | Packages, deletion test and contract freeze schedule (Vietnamese) |
 | [docs/index.md](docs/index.md) | Documentation index |
 
 ## Layout

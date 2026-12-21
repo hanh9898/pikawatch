@@ -6,7 +6,7 @@ Luật: ADR chỉ thêm. Quyết định cũ bị thay thì viết ADR mới và
 
 ADR 0001–0010 ghi thiết kế của prototype 0.0.1, đã bị xóa khỏi working tree ngày 18/12/2026. Chúng được giữ làm lịch sử quyết định.
 
-ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. Chúng thay một phần `macro.md` bản 18/12/2026, không thay ADR nào trước đó.
+ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày; mỗi ADR nói rõ nó thay ADR nào.
 
 | ADR | Tên | Quyết định |
 |---|---|---|
@@ -22,5 +22,12 @@ ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu ti�
 | [0010](0010-local-rules-bypass.md) | Thử luật cục bộ vòng qua "luật chỉ từ nhánh mặc định", chỉ ở chế độ cục bộ | `pikawatch review --rules <tệp>` bọc bên đọc forge, trả tệp cục bộ thay cho tệp ở nhánh mặc định. Vỏ chỉ cho cờ này ở… |
 | [0011](0011-steward-in-0-1.md) | Steward có từ 0.1; lõi có động từ đẩy commit (hanh chốt 21/12/2026) | Steward có sẵn, mặc định tắt; `push` chỉ lên nhánh nguồn của MR; phạm vi và tệp nhạy cảm do cấu hình quyết, mặc định an toàn. |
 | [0012](0012-run-modes-and-agent-engines-in-0-1.md) | Bốn chế độ chạy, coding agent làm engine, hai loại credential ở 0.1 (hanh chốt 21/12/2026) | `local`, `watch`, `ci`, `webhook`; engine là coding agent trong worktree; API key và OAuth; ma trận là hợp đồng kiểm chứng. |
+| [0013](0013-config-is-data.md) | Cấu hình chỉ là dữ liệu (hanh chốt 21/12/2026) | cấu hình giữ đường dẫn, tên, ngưỡng; muốn hành vi khác thì thay extension. |
+| [0014](0014-steward-suggests-by-default.md) | Steward mặc định chỉ đề xuất (hanh chốt 21/12/2026) | thay một phần ADR-11: Patch thành đề xuất; chỉ đẩy khi CI của nhánh không nhận secret. |
+| [0015](0015-two-trust-levels.md) | Hai mức tin cậy (hanh chốt 21/12/2026) | luật của vỏ suy từ "người vận hành" (`local`, `watch`) và "sự kiện bên ngoài" (`ci`, `webhook`). |
+| [0016](0016-drop-defect-only.md) | Bỏ `defect-only` (hanh chốt 21/12/2026) | thay một phần ADR-8: danh sách cụm từ không phải lớp an toàn. |
+| [0017](0017-contract-tests-per-port.md) | Kiểm hợp đồng theo port (hanh chốt 21/12/2026) | thay ma trận tổ hợp của ADR-12 bằng bộ kiểm cho từng port. |
+| [0018](0018-closed-verb-list.md) | Danh sách động từ đóng (hanh chốt 21/12/2026) | `comment`, `resolve`, `status`, `push`; thêm động từ phải có ADR và số đo. |
+| [0019](0019-wider-finding-freeze-before-1-0.md) | Mở rộng Finding, đóng băng trước 1.0 (hanh chốt 21/12/2026) | thay ADR-5: thêm `range`, `scope`, bằng chứng từ tệp ở head. |
 
 Thước đo Pi (R1–R9) và trích nguồn ở [`../strategy/pi-audit-report.md`](../strategy/pi-audit-report.md) mục 1.

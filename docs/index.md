@@ -10,5 +10,6 @@
 | [strategy/pi-audit-report.md](strategy/pi-audit-report.md) | Vietnamese | The Pi yardstick, prototype measurements and deletion tests |
 | [adr/](adr/README.md) | Vietnamese | Ten deliberate decisions that diverge from Pi |
 | [reference/model.md](reference/model.md) | Vietnamese | Object model, target repo layout, repo standards |
+| [reference/architecture.md](reference/architecture.md) | Vietnamese | Packages, deletion test, contract freeze schedule |
 
 The tutorial, how-to and explanation sections planned in the target layout are documentation work, not code: they are written from the design as the design settles.

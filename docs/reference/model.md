@@ -9,26 +9,26 @@
 | Nhóm | Đối tượng | Trường hoặc phương thức | Gói |
 |---|---|---|---|
 | Dữ liệu | `MrEvent` | `repo, mr, head, base` | `core` |
-| Dữ liệu | `Job` | `mr, diff, rules, worktree?`; không có token | `core` |
-| Dữ liệu | `Finding` | `path, line, body, evidence, ext?`; đóng băng ở 0.1 | `core` |
-| Dữ liệu | `FindingKey` | 16 ký tự đầu sha256(path, line, body) | `core` |
+| Dữ liệu | `Job` | trường ở [micro.md](../strategy/micro.md#hợp-đồng); không có token | `core` |
+| Dữ liệu | `Finding` | trường ở [micro.md](../strategy/micro.md#hợp-đồng); đóng băng trước 1.0 ([ADR-19](../adr/0019-wider-finding-freeze-before-1-0.md)) | `core` |
+| Dữ liệu | `FindingKey` | 16 ký tự đầu sha256(path, range, body) | `core` |
 | Dữ liệu | `Published` | `key, commentId, head, finding, open` | `core` |
 | Dữ liệu | `MrState` | `lastHead, published[]`; cache, forge là nguồn sự thật | `core` |
 | Dữ liệu | `Plan` | `post[], resolve[], status?` | `core` |
 | Dữ liệu | `Outcome` | `posted, resolved` hoặc `skipped` | `core` |
 | Dữ liệu | `Deps` | `reader, writer, store, engine, hooks, resources, rulesPath, marker`; vỏ dựng | `core` nhận, `app` dựng |
 | Dữ liệu | `Settings`, `Identity` | luật, ngưỡng, extension bật/tắt; `account, publish, prefix, footer, trailers, marker` | `schema` |
-| Dữ liệu | `RunMode` | `local, ci, webhook` | `app` |
+| Dữ liệu | `RunMode`, `TrustLevel` | `local, watch, ci, webhook`; `operator, external` ([ADR-15](../adr/0015-two-trust-levels.md)) | `app` |
 | Dữ liệu | `BoxProfile`, `EngineSpec` | quyền theo loại job; `cmd, wrap, timeoutMs` | `box` |
 | Hàm lõi | `reconcile` | `(MrEvent, Deps) → Outcome` | `core` |
 | Hàm lõi | `hasEvidence`, `keyOf` | luật bằng chứng; danh tính Finding | `core` |
 | Hàm adapter | `runEngine` | chạy engine trong tiến trình riêng, env rỗng, timeout | `adapters/engine` |
 | Hợp đồng | `Trigger` | nguồn → luồng `MrEvent` | `adapters/trigger` |
-| Hợp đồng | `Engine` | `Job → Finding[]`, hoặc `Patch` cho job Steward; tiến trình riêng | `adapters/engine` |
-| Hợp đồng | `ForgeReader` | `headOf, diff, defaultBranchFile, ownComments` | `adapters/forge` |
-| Hợp đồng | `ForgeWriter` | `comment, resolve, status, push` ([ADR-11](../adr/0011-steward-in-0-1.md)) | `adapters/forge`, nơi duy nhất cầm token |
-| Hợp đồng | `Hooks`, `HookCtx` | `afterEngine, beforePublish`; `event, diff, rules, published, resources` | `core` định nghĩa, `ext` cài đặt |
-| Extension | `verify, dedupe, cap, defect-only, identity, nits` | bật mặc định | `ext` |
+| Hợp đồng | `Engine` | `Job → Finding[]`, hoặc `Patch` cho job Steward; tiến trình riêng; chi tiết ở [micro.md](../strategy/micro.md#hợp-đồng) | `adapters/engine` |
+| Hợp đồng | `ForgeReader` | phương thức và năng lực khai báo ở [micro.md](../strategy/micro.md#hợp-đồng) | `adapters/forge` |
+| Hợp đồng | `ForgeWriter` | danh sách động từ đóng ([ADR-18](../adr/0018-closed-verb-list.md)), ở [micro.md](../strategy/micro.md#hợp-đồng) | `adapters/forge`; token chỉ nằm trong tiến trình lõi |
+| Hợp đồng | `Hooks`, `HookCtx` | điểm cắm và ngữ cảnh ở [micro.md](../strategy/micro.md#hợp-đồng) | `core` định nghĩa, `ext` cài đặt |
+| Extension | `verify, dedupe, cap, identity, nits` | bật mặc định | `ext` |
 | Extension | `gate, steward` | tắt mặc định | `ext` |
 
 ## D.2. Loại tệp trong repo
@@ -38,7 +38,7 @@
 | Mã lõi | `core/` | Chỉ kiểu công khai |
 | Mã biên | `adapters/`, `ext/` | Giữ giao diện, cài đặt đổi được |
 | Mã vỏ | `app/` | Không |
-| Hợp đồng máy đọc | `schema/` (Finding, Job, Settings) | **Có** |
+| Hợp đồng máy đọc | `schema/` (Finding, Job, Settings) | **Có**, trừ Finding: đóng băng trước 1.0 ([ADR-19](../adr/0019-wider-finding-freeze-before-1-0.md)) |
 | Tài liệu hợp đồng | `docs/reference/contract/` | **Có** |
 | Tài liệu tham chiếu | `docs/reference/` (lệnh, cấu hình, biến môi trường, khóa `ext`, marker, nhật ký, hồ sơ hộp) | Không; phần lệnh và cấu hình sinh từ code và schema |
 | Tài liệu giải thích | `docs/explanation/` (cách chạy, mô hình an toàn, dữ liệu đi đâu, giới hạn) | Không |
@@ -89,7 +89,7 @@ pikawatch/
 │  ├─ engine/       native-pi, harness-claude-code, fake, run-engine
 │  ├─ forge/        gitlab, github, local-git, local-rules, fake
 │  └─ store/        file-cache
-├─ ext/             verify, dedupe, cap, defect-only, identity, nits, gate, steward
+├─ ext/             verify, dedupe, cap, identity, nits, gate, steward
 ├─ app/             cli (review, init, doctor), webhook-server, run-mode, log
 ├─ box/             linux-container, macos-sandbox, ci
 ├─ dist/            image/, ci/gitlab-component/, ci/github-action/, skills/pikawatch-setup/

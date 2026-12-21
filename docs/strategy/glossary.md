@@ -6,7 +6,7 @@
 |---|---|---|
 | Control plane / controller / control loop | Bộ điều phối MR đưa trạng thái hiện tại về trạng thái mong muốn | https://kubernetes.io/docs/concepts/architecture/controller/ |
 | Trusted Computing Base (TCB) | Phần phải tin: 5 phần của lõi cộng hộp ngoài | https://en.wikipedia.org/wiki/Trusted_computing_base |
-| Reference monitor | Bên ghi forge, nơi duy nhất cầm token | https://en.wikipedia.org/wiki/Reference_monitor |
+| Reference monitor | Bên ghi forge: mọi lệnh ghi đi qua một chỗ, với danh sách động từ đóng | https://en.wikipedia.org/wiki/Reference_monitor |
 | Sandbox / isolation | Hộp ngoài cho engine | https://github.com/earendil-works/pi/blob/9943277c50c5f3f3a55b566b37b44009e2f0f3ab/packages/coding-agent/docs/security.md |
 | Separation of mechanism and policy | Lõi giữ cơ chế, resource giữ luật | https://en.wikipedia.org/wiki/Separation_of_mechanism_and_policy |
 | Microkernel | Lõi tự xây tối thiểu, dịch vụ ở biên | https://en.wikipedia.org/wiki/Microkernel |
@@ -16,6 +16,7 @@
 | Idempotency | Chạy lại trên cùng head không sinh thêm | https://en.wikipedia.org/wiki/Idempotence |
 | Functional core, imperative shell | Quyết định tái tạo được từ chuỗi sự kiện | https://www.destroyallsoftware.com/screencasts/catalog/functional-core-imperative-shell |
 | Policy decision / enforcement (PDP/PEP), admission controller | Không dùng trong lõi; Gate là extension đặt trạng thái MR | https://www.openpolicyagent.org/docs/latest/ ; https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/ |
+| Contract test | Bộ kiểm hợp đồng cho từng port; mỗi adapter phải qua bộ của port mình | https://martinfowler.com/bliki/ContractTest.html |
 | Circuit breaker | Bộ ngắt bọc tiến trình engine | https://martinfowler.com/bliki/CircuitBreaker.html |
 | Principle of least privilege | Hồ sơ hộp theo loại job, token có phạm vi | https://en.wikipedia.org/wiki/Principle_of_least_privilege |
 | Prompt injection | Câu lệnh cài cho AI trong nội dung MR | https://owasp.org/www-project-top-10-for-large-language-model-applications/ |

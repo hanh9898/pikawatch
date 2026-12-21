@@ -18,9 +18,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- ADR-13 to ADR-19 record the macro review decisions: configuration is data only; Steward suggests by default and pushes only when branch CI gets no secrets; shell rules follow two trust levels; `defect-only` is dropped; contract tests per port replace the test matrix; the forge writer's verb list is closed; Finding gains `range`, `scope` and head-file evidence and freezes before 1.0.
+- `macro.md` keeps principles only: version notes, decision lists and the trade-off location column are removed; architecture moves to `docs/reference/architecture.md`; Pi principles R10, R11 and R16 are added.
+- `micro.md` is the single home of contract fields; it gains CI log and assigned-MR reads, forge capability flags, the rule merge order, the trust-level table and an engine version check.
 - `macro.md` crux moves from clean comments to running on the user's own engine and identity with `Developer` access; clean comments stay a core invariant. PR-Agent and engine vendors' actions are added as alternatives. Milestone 0.2 becomes measured stewardship.
 - The repository is documentation only. Entry docs and every document that described the prototype as present were rewritten.
-- `macro.md` is reorganised into six sections; architecture (packages, deletion test, frozen contracts) is its own section, and release channels moved to `micro.md`.
+- `macro.md` is reorganised, and release channels moved to `micro.md`.
 
 ## 0.0.1 - 2026-12-18
 
