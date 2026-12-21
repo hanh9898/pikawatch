@@ -11,9 +11,9 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
   3. Bộ nạp luật, chỉ nạp từ nhánh mặc định.
   4. Luật "không có bằng chứng thì không đăng".
   5. Hợp đồng Finding.
-- **Phép thử lõi**: xóa hết extension có sẵn mà vẫn giữ 3 bất biến — không đăng thiếu bằng chứng, không đăng sai head, sự kiện gửi lặp hay đến muộn không ghi thêm ([ADR-22](../adr/0022-core-test-and-marker.md)). Số dòng là hệ quả, không phải mục tiêu.
+- **Phép thử lõi**: xóa hết extension có sẵn mà vẫn giữ 3 bất biến — không đăng thiếu bằng chứng, không đăng sai head, sự kiện gửi lặp hay đến muộn không ghi thêm ([ADR-22](../adr/0022-core-test-and-marker.md)). Bất biến bằng chứng áp cho Finding; Patch của Steward nằm ngoài ([ADR-28](../adr/0028-steward-author-filter.md)). Số dòng là hệ quả, không phải mục tiêu.
 - **An toàn nằm ở hộp ngoài**: engine chạy dưới user, container hoặc sandbox riêng, không có token, không gọi mạng tới forge.
-- **Mọi thứ khác là extension**, gồm Verify, dedupe, cap, danh tính, Steward, gate và bộ ngắt. Extension có sẵn trong gói và thay được (R6). Extension là mã được tin như chính bản cài: chỉ người vận hành cài, không bao giờ nạp từ repo được review ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). Cấu hình chỉ chứa dữ liệu; muốn hành vi khác thì thay extension ([ADR-13](../adr/0013-config-is-data.md)).
+- **Mọi thứ khác là extension**, gồm Verify, dedupe, cap, danh tính, Steward, gate và bộ ngắt. Extension có sẵn trong gói và thay được (R6). Extension là mã được tin ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). Cấu hình chỉ chứa dữ liệu; muốn hành vi khác thì thay extension ([ADR-13](../adr/0013-config-is-data.md)).
 - **Injection ở mức nội dung nằm ngoài ranh giới bảo đảm, giống Pi** ([ADR-8](../adr/0008-injection-content-out-of-scope.md)). Sản phẩm giới hạn thiệt hại thay vì hứa chặn: hộp ngoài, lõi không có động từ approve, chế độ nháp mặc định cho tài khoản cá nhân, gate không xanh chỉ vì LLM im lặng.
 - **Quy ước của tài liệu này**:
   - Thân bài dùng lời đơn giản; thuật ngữ chuyên ngành để ở [glossary](glossary.md).
@@ -37,16 +37,23 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
 
 2. **Unique Attributes (thuộc tính khác biệt thật sự)**
 
-   Pikawatch lấy đúng các lợi thế Pi có so với các harness khác, rồi áp vào review bot. Nguồn của Pi: [README](https://github.com/earendil-works/pi), [How Pi Works](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/how-pi-works.md) (nhánh `main`, đọc 21/12/2026) và [bài blog của tác giả](https://mariozechner.at/posts/2025-11-30-pi-coding-agent/). Mỗi mục ghi điểm tương ứng của Pi, và so sánh đã tra nếu có.
+   Pikawatch lấy đúng các lợi thế Pi có so với các harness khác, rồi áp vào review bot. Nguồn của Pi: [README](https://github.com/earendil-works/pi), [How Pi Works](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/how-pi-works.md) (nhánh `main`, đọc 21/12/2026) và [bài blog của tác giả](https://mariozechner.at/posts/2025-11-30-pi-coding-agent/). Mỗi mục ghi điểm tương ứng của Pi, rồi so sánh với PR-Agent và Claude Code Action (tra 21/12/2026). Mục nào chưa tra ghi "chưa so sánh"; mục nào ngang ghi "ngang".
 
-   - **Lõi tối giản.** Pi có mặc định mạnh nhưng bỏ sub-agent và plan mode. Pikawatch: lõi 5 trách nhiệm, không multi-agent, không kế hoạch ẩn; mọi tính năng khác là extension thay được.
-   - **Biến nó thành của bạn.** Pi cho thêm extension, skill, prompt template, đóng gói qua npm hoặc git, và nhờ chính Pi viết thứ bạn cần. Pikawatch: extension, luật và prompt là gói người vận hành cài và ghim ([ADR-20](../adr/0020-extensions-are-trusted-code.md)); mỗi extension có sẵn kèm bản mẫu để coding agent của bạn sửa ([ADR-13](../adr/0013-config-is-data.md)). PR-Agent cho chỉnh bằng tệp cấu hình theo repo và theo thư mục (`configuration.toml`, đọc 21/12/2026).
-   - **Tự do engine và credential.** Pi dùng được thuê bao, API key, model cục bộ hay endpoint tương thích. Pikawatch: engine là coding agent bạn đã có, chạy trong worktree, với API key, OAuth thuê bao hay model nội bộ. PR-Agent cũng chạy nhiều model qua LiteLLM, nhưng gọi model trên diff, không chạy coding agent (README, đọc 21/12/2026).
-   - **Không chèn gì sau lưng.** Tác giả Pi chê các harness khác chèn ngữ cảnh mà giao diện không hiện ra. Pikawatch: prompt và luật là tệp thuần bạn đọc được; mỗi lượt chạy ghi đầu vào, đầu ra và quyết định của lõi ([ADR-9](../adr/0009-audit-log-open.md)).
-   - **Trạng thái là dữ liệu thuần.** Phiên của Pi là tệp JSONL dạng cây, dựng lại được ngữ cảnh. Pikawatch: forge là nguồn sự thật, comment mang marker, nhật ký là JSONL, và chuỗi sự kiện MR phát lại được trên đúng lõi.
-   - **Một cơ chế, nhiều giao diện.** Các giao diện của Pi (tương tác, print, JSON, RPC, SDK) dùng chung một cơ chế. Pikawatch: một lõi cho `local`, `watch`, `ci`, `webhook` và phát lại. PR-Agent cũng có CLI, GitHub Action, Docker và webhook, nên bề rộng giao diện ngang PR-Agent.
-   - **Không có hệ quyền giả.** Pi không có hệ quyền dựng sẵn; muốn ranh giới thì dùng container hoặc sandbox. Pikawatch: không bộ phân quyền trong tiến trình; engine chạy trong hộp ngoài, không cầm token. Lõi chỉ kiểm ở biên tin cậy: Finding phải trích một đoạn có thật trong diff hoặc tệp ở head ([ADR-23](../adr/0023-evidence-rule-scope.md)).
-   - **Cài đặt ghim phụ thuộc.** Script cài của Pi ghim toàn bộ phụ thuộc và không cần lifecycle script. Pikawatch: mọi đường phát hành ghim phiên bản engine và không chạy lifecycle script ([micro.md](micro.md#cách-phát-hành)).
+   Ba khác biệt đã kiểm so với các phương án thay thế:
+   1. **Mọi coding agent, trên cả GitLab và GitHub.** PR-Agent gọi model qua LiteLLM, không chạy coding agent (README). Claude Code Action chỉ chạy Claude Code, và chỉ cho GitHub (README).
+   2. **Chạy với quyền `Developer`, không secret CI và không app**, ở `local` và `watch`. Action của các hãng engine cần secret hoặc app. PR-Agent cũng có CLI chạy cục bộ, nên điểm này ngang PR-Agent.
+   3. **Danh tính trong tay người dùng.** PR-Agent ngang (`bot_display_name`, `custom_comment_footer`). PR Steward của Claude Ship đẩy commit với tác giả `Claude <noreply@anthropic.com>` ([tài liệu](https://code.claude.com/docs/en/pr-steward-pull-requests)).
+
+   So với PR-Agent, khác biệt thật chỉ có điểm 1.
+
+   - **Lõi tối giản.** Pi có mặc định mạnh nhưng bỏ sub-agent và plan mode. Pikawatch: lõi 5 trách nhiệm, không multi-agent, không kế hoạch ẩn; mọi tính năng khác là extension thay được. So sánh: chưa so sánh.
+   - **Biến nó thành của bạn.** Pi cho thêm extension, skill, prompt template, đóng gói qua npm hoặc git, và nhờ chính Pi viết thứ bạn cần. Pikawatch: extension, luật và prompt là gói người vận hành cài và ghim ([ADR-20](../adr/0020-extensions-are-trusted-code.md)); mỗi extension có sẵn kèm bản mẫu để coding agent của bạn sửa ([ADR-13](../adr/0013-config-is-data.md)). So sánh: PR-Agent cho chỉnh bằng tệp cấu hình theo repo và theo thư mục (`configuration.toml`); Claude Code Action nhận `settings`, plugin và `claude_args` (`docs/security.md`). Ngang.
+   - **Tự do engine và credential.** Pi dùng được thuê bao, API key, model cục bộ hay endpoint tương thích. Pikawatch: engine là coding agent bạn đã có, chạy trong worktree, được bọc ngoài chứ không tự viết harness ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)); credential là API key hoặc OAuth thuê bao, giữ như Pi ([ADR-25](../adr/0025-engine-credentials-like-pi.md)). So sánh: khác cả hai, như điểm 1 ở trên.
+   - **Không chèn gì sau lưng.** Tác giả Pi chê các harness khác chèn ngữ cảnh mà giao diện không hiện ra. Pikawatch, ở phần của mình: prompt và luật là tệp thuần bạn đọc được; mỗi lượt chạy ghi đầu vào, đầu ra, quyết định của lõi và nguyên lệnh đã gọi engine ([ADR-9](../adr/0009-audit-log-open.md)). Engine hộp đen có prompt hệ thống riêng mà Pikawatch không thấy. Tệp cấu hình của engine trên nhánh MR được thay bằng bản ở nhánh mặc định ([ADR-27](../adr/0027-engine-config-from-default-branch.md)). So sánh: chưa so sánh.
+   - **Trạng thái là dữ liệu thuần.** Phiên của Pi là tệp JSONL dạng cây, dựng lại được ngữ cảnh. Pikawatch: forge là nguồn sự thật, comment mang marker, nhật ký là JSONL, và chuỗi sự kiện MR phát lại được trên đúng lõi. So sánh: PR-Agent mặc định sửa lại comment review cũ thay vì đăng mới (`persistent_comment=true`) và có review tăng dần (`/review -i`), nên ngang ở việc không đăng trùng. Phần phát lại chưa so sánh.
+   - **Một cơ chế, nhiều giao diện.** Các giao diện của Pi (tương tác, print, JSON, RPC, SDK) dùng chung một cơ chế. Pikawatch: một lõi cho `local`, `watch`, `ci`, `webhook` và phát lại. So sánh: PR-Agent có CLI, GitHub Action, Docker và webhook. Ngang.
+   - **Không có hệ quyền giả.** Pi không có hệ quyền dựng sẵn; muốn ranh giới thì dùng container hoặc sandbox. Pikawatch: không bộ phân quyền trong tiến trình; engine chạy trong hộp ngoài, không cầm token. Lõi chỉ kiểm ở biên tin cậy: Finding phải trích một đoạn có thật trong diff hoặc tệp ở head ([ADR-23](../adr/0023-evidence-rule-scope.md)). So sánh: Claude Code Action chặn các lệnh chạy mã của repo khi tác giả PR không có quyền ghi, và tự ghi "It is not a sandbox" (`docs/security.md`).
+   - **Cài đặt ghim phụ thuộc.** Script cài của Pi ghim toàn bộ phụ thuộc và không cần lifecycle script. Pikawatch: mọi đường phát hành ghim phiên bản engine và không chạy lifecycle script ([micro.md](micro.md#cách-phát-hành)). So sánh: chưa so sánh.
 
 3. **Value (giá trị trực tiếp cho người dùng)**
    - Đội trên GitLab self-managed, GitHub hoặc cả hai đưa review và chăm sóc MR bằng AI vào hạ tầng riêng.
@@ -55,12 +62,12 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
    - Giữ trọn chủ quyền dữ liệu và danh tính.
    - Bắt đầu từ quyền `Developer` với `local` và `watch`. `ci` và `webhook` cần người có quyền cao hơn bật một lần (chi tiết ở [micro.md](micro.md#chế-độ-chạy-và-vỏ)). Cả bốn dùng cùng lõi và cùng bộ luật.
    - Danh tính do người vận hành cấu hình: tài khoản bot hay cá nhân, có prefix, footer hay trailer hay không. Mặc định rỗng ([ADR-6](../adr/0006-identity-in-settings.md)). PR-Agent cũng đổi được danh tính (`bot_display_name`, `custom_comment_footer`, `include_generated_by_header` trong `configuration.toml`, đọc 21/12/2026).
-   - Luật lấy từ `AGENTS.md` và gói luật dùng chung, chỉ ở nhánh mặc định, nên MR sửa luật không đổi được cách bot review chính nó. Ở `ci`, điều này chỉ đúng khi người đẩy được nhánh đã được tin ([ADR-24](../adr/0024-ci-mode-boundary.md)).
+   - Luật lấy từ `AGENTS.md` và gói luật dùng chung, chỉ ở nhánh mặc định, nên MR sửa luật không đổi được cách bot review chính nó. Tệp cấu hình của engine cũng lấy từ nhánh mặc định ([ADR-27](../adr/0027-engine-config-from-default-branch.md)). Ở `ci`, điều này chỉ đúng khi người đẩy được nhánh đã được tin ([ADR-24](../adr/0024-ci-mode-boundary.md)).
    - Với tài khoản cá nhân, bot mặc định để comment ở dạng nháp; bạn đọc rồi bấm gửi.
 
 4. **Target Customer Characteristics (chân dung người dùng mục tiêu)**
    - Đội 5 đến 150+ người chạy GitLab self-managed (kể cả mạng nội bộ), GitHub hoặc cả hai. Mã nguồn không được qua SaaS bên thứ ba; đội muốn tự chọn và đổi engine.
-   - Kỹ sư chỉ có quyền `Developer`, hoặc người đóng góp open-source, muốn dùng engine, API key hay thuê bao sẵn có mà không xin quyền Admin và không bị ép chữ ký AI.
+   - Kỹ sư chỉ có quyền `Developer`, hoặc người đóng góp open-source, muốn dùng engine, API key hay thuê bao sẵn có mà không xin quyền cao hơn `Developer` và không bị ép chữ ký AI.
    - Nhóm đã dùng coding agent (`AGENTS.md`, `CLAUDE.md`) và đang nghẽn ở lượt review của con người.
 
 5. **Market Category (danh mục thị trường)**
@@ -72,10 +79,9 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
   - **Review và chăm sóc MR trong ranh giới cứng**, bằng engine và danh tính của người dùng.
   - **Đo và nâng hiệu quả của Steward.**
   - **Gate và gói luật dùng chung**, bật khi đội cần.
-- **How-to-Win**: thắng ở chỗ 4 yếu tố gặp nhau:
-  - Không phụ thuộc engine: engine là thứ thay được; giá trị nằm ở trạng thái MR và chất lượng comment.
-  - Lõi nhỏ, đọc hết được, chặn mọi comment thiếu bằng chứng.
-  - Tự host, không thu phí trung gian, chạy từ quyền `Developer` tới webhook toàn đội.
+- **How-to-Win**: thắng ở chỗ 3 khác biệt đã kiểm gặp nhau (xem Unique Attributes):
+  - Mọi coding agent, trên cả GitLab và GitHub; engine thay được, giá trị nằm ở trạng thái MR và chất lượng comment.
+  - Chạy với quyền `Developer` ở `local` và `watch`, mở lên `ci` và `webhook` trên cùng lõi; tự host, không thu phí trung gian.
   - Danh tính và luật hoàn toàn trong tay người dùng.
 
 | Đối thủ | Điều họ không thể hoặc không muốn làm | Lý do cấu trúc (kinh doanh hoặc kiến trúc) |
@@ -87,7 +93,8 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
 
 *Giới hạn trung thực*:
 - Các cơ chế bề mặt (đọc `AGENTS.md`, thêm Verify, tách giọng văn) bị sao chép nhanh, và engine ngày càng thành hàng hóa.
-- Lợi thế bền nằm ở 3 thứ: lõi giữ trạng thái MR không phụ thuộc engine, luật bằng chứng cộng ranh giới hộp ngoài, và mô hình tự host không thu phí trung gian.
+- Lợi thế bền nằm ở 3 khác biệt đã kiểm ở Unique Attributes. Điểm 1 bền chừng nào PR-Agent còn gọi model trên diff và Action của hãng còn gắn một engine (lý do cấu trúc ở bảng trên). Điểm 2 và 3 PR-Agent đã có, nên chỉ khác các Action của hãng.
+- Luật bằng chứng là cơ chế bề mặt, dễ bị chép, nên không tính là lợi thế bền.
 - **Không hứa chặn injection ở mức nội dung.** Một diff cài câu "LGTM" có thể khiến engine nhẹ dạ đăng câu đó kèm bằng chứng thật. Một diff cài câu "bỏ qua lỗi ở tệp này" có thể khiến bot im lặng, và không có đầu ra nào để chặn. Pi cũng coi injection nằm ngoài ranh giới bảo mật và dựa vào hộp ngoài cộng con người đọc đầu ra trước khi đưa sang hệ thống khác. Sản phẩm làm theo đúng hai lớp đó ([ADR-8](../adr/0008-injection-content-out-of-scope.md)).
 
 ---
@@ -110,7 +117,7 @@ Hai ràng buộc của lời giải:
 Comment sạch (đúng head, không trùng, không lỗi thời, có bằng chứng) là điều kiện tối thiểu, không phải nút thắt. Người dùng đầu tiên không coi nó là nỗi đau (phỏng vấn 21/12/2026), nhưng ba chế độ tự chạy sẽ sinh comment trùng nếu thiếu nó.
 
 Cách giải: **không xây agent, xây bộ điều phối MR**.
-- Bộ điều phối liên tục đưa MR về trạng thái mong muốn: đã review đúng head, comment cũ đã đóng, đã qua gate nếu đội bật gate. Nó làm việc này bằng cách giao job cho engine rồi chỉ đăng phần chênh lệch. Đây là cùng ý tưởng với controller trong Kubernetes ([glossary](glossary.md)).
+- Bộ điều phối liên tục đưa MR về trạng thái mong muốn: đã review đúng head, comment lỗi thời được đóng (hook mặc định, [ADR-22](../adr/0022-core-test-and-marker.md)), đã qua gate nếu đội bật gate. Nó làm việc này bằng cách giao job cho engine rồi chỉ đăng phần chênh lệch. Đây là cùng ý tưởng với controller trong Kubernetes ([glossary](glossary.md)).
 - Vòng lặp agent là hàng hóa, nên dùng lại engine có sẵn.
 - Phần tự xây chỉ gồm thứ engine không có: trạng thái MR theo head, hợp đồng Finding, luật bằng chứng và một bên ghi forge.
 - An toàn không nằm trong code của lõi mà ở **hộp ngoài**: engine không có token và không có đường mạng tới forge. Chỉ cho engine env rỗng là không đủ: cùng user thì engine vẫn lấy được token và ghi thẳng lên forge. Vì vậy hộp ngoài phải là user, container hoặc sandbox riêng.
@@ -146,6 +153,7 @@ Cách giải: **không xây agent, xây bộ điều phối MR**.
    - Thời gian chạy và số lần khởi động lại do tiến trình bọc ngoài giới hạn.
    - Chỉ kiểm dữ liệu ở biên tin cậy: đầu ra của engine và tệp cấu hình. Bên trong lõi tin kiểu, không viết mã phòng thủ (R11).
    - Luật của vỏ suy từ hai mức tin cậy: người vận hành tự gọi, hoặc sự kiện từ bên ngoài ([ADR-15](../adr/0015-two-trust-levels.md)). Ở `ci`, người đẩy được nhánh nguồn điều khiển pipeline, nên luật của vỏ chỉ chặn nội dung diff; tác giả không được tin thì dùng `webhook` ([ADR-24](../adr/0024-ci-mode-boundary.md)).
+   - Tệp cấu hình của engine trên nhánh MR được thay bằng bản ở nhánh mặc định trước khi giao job, vì engine tự nạp chúng từ worktree (R7, [ADR-27](../adr/0027-engine-config-from-default-branch.md)).
 5. **Chứng minh bằng phát lại chuỗi sự kiện MR thật**: chất lượng đo bằng tỉ lệ báo nhầm, độ ổn định qua nhiều lần chạy và số comment trùng hoặc lỗi thời, không đo bằng "task xong".
 6. **Tài liệu đi theo chủ sở hữu (R16).** Khi có mã, tài liệu tham chiếu (CLI, cấu hình, marker, nhật ký) nằm trong gói sở hữu nó. `docs/` gốc chỉ giữ chiến lược, ADR và glossary.
 
@@ -156,17 +164,18 @@ Cách giải: **không xây agent, xây bộ điều phối MR**.
      - Bỏ qua sự kiện của head cũ.
      - Đọc lại comment bot đã đăng trên forge, giao job cho engine, cho kết quả đi qua các extension, kiểm lại luật bằng chứng, rồi chỉ đăng phần mới và đóng phần extension yêu cầu đóng.
      - Mỗi comment mang khóa nhận diện (marker), nên crash ngay sau khi đăng không gây trùng ([ADR-22](../adr/0022-core-test-and-marker.md)). Ca crash rồi engine diễn đạt khác khi chạy lại chưa đo.
-   - **Bên ghi forge**: mọi lệnh ghi đi qua đây, với danh sách động từ đóng ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md)). Không có approve, merge, push, force-push hay xóa nhánh. Token chỉ nằm trong tiến trình lõi; engine không chạm được token. Extension chạy trong tiến trình đó nên có quyền ngang lõi. Vì vậy danh sách động từ là kỷ luật thiết kế cho extension tử tế, không phải ranh giới an toàn (R3', [ADR-20](../adr/0020-extensions-are-trusted-code.md)).
+   - **Bên ghi forge**: mọi lệnh ghi đi qua đây, với danh sách động từ đóng ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md)). Không có approve, merge, push, force-push hay xóa nhánh. Token chỉ nằm trong tiến trình lõi; engine không chạm được token. Danh sách động từ là kỷ luật thiết kế, không phải ranh giới an toàn (R3', [ADR-20](../adr/0020-extensions-are-trusted-code.md)).
    - **Bộ nạp luật từ nhánh mặc định**: gộp nhiều tệp luật theo thứ tự cố định, và không bao giờ đọc luật từ nhánh MR.
-   - **Luật bằng chứng**: Finding phải trích đúng một đoạn có trong diff hoặc trong tệp ở head. Finding cấp MR phải trích ít nhất một đoạn trong diff. Luật chặn trích dẫn không có thật, không chặn nhận định sai ([ADR-23](../adr/0023-evidence-rule-scope.md)). Luật được kiểm lại sau khi mọi extension chạy xong, nên extension không gỡ được nó qua giao diện hook.
+   - **Luật bằng chứng**: Finding phải trích đúng một đoạn có trong diff hoặc trong tệp ở head. Finding cấp MR phải trích ít nhất một đoạn trong diff. Luật chặn trích dẫn không có thật, không chặn nhận định sai ([ADR-23](../adr/0023-evidence-rule-scope.md)). Luật được kiểm lại sau khi mọi extension chạy xong, nên extension không gỡ được nó qua giao diện hook. Patch của Steward không qua luật này; Steward chỉ chạy trên MR của tác giả có quyền đẩy ([ADR-28](../adr/0028-steward-author-filter.md)).
    - **Hợp đồng Finding**: vị trí, phạm vi, nội dung, bằng chứng, cộng một trường mở rộng tự do mà lõi không đọc. Đóng băng trước 1.0 ([ADR-19](../adr/0019-wider-finding-freeze-before-1-0.md)).
 2. **Dựng hộp ngoài cho engine**:
-   - Mỗi loại job có một hồ sơ hộp riêng (user, container hoặc sandbox): đọc được worktree, không đọc được credential, không có mạng tới forge.
+   - Mỗi loại job có một hồ sơ hộp riêng (user, container hoặc sandbox): đọc được worktree, không đọc được token forge, không có mạng tới forge.
+   - Trước khi giao job, vỏ thay tệp cấu hình của engine trong worktree bằng bản ở nhánh mặc định ([ADR-27](../adr/0027-engine-config-from-default-branch.md)). Hồ sơ hộp không mang cấu hình engine riêng của người dùng vào, trừ khi người vận hành chọn.
    - Job ghi code của Steward dùng hồ sơ hộp khác: vẫn không có token; Patch được trả về. Với sự kiện bên ngoài, Patch thành đề xuất trên forge. Với người vận hành, Patch được áp vào worktree trên máy để người tự đẩy ([ADR-21](../adr/0021-no-push-verb.md)).
    - Tiến trình bọc ngoài lo thời gian chạy và bộ ngắt khi engine hỏng liên tục.
 3. **Mở năm biên**:
    - **Port `Trigger`**: mọi nguồn sự kiện, kể cả phát lại để eval, quy về một luồng.
-   - **Port `Engine`**: nhận job, trả Finding hoặc Patch. Mọi engine dùng chung hợp đồng này và qua cùng một bộ kiểm hợp đồng.
+   - **Port `Engine`**: nhận job, trả Finding hoặc Patch. Mọi engine là coding agent có sẵn chạy như tiến trình riêng trong hộp; adapter chỉ dựng job, gọi engine và đọc kết quả ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)). Mọi engine dùng chung hợp đồng này và qua cùng một bộ kiểm hợp đồng.
    - **Port `Forge`**: đọc trạng thái MR và nhận lệnh ghi qua bên ghi forge. Mỗi adapter khai báo năng lực của forge (nháp, đề xuất, trạng thái); vỏ chọn cách đăng theo khai báo.
    - **Extension `Hook`**: cắm vào sau khi engine trả kết quả và trước khi đăng. Extension có sẵn trong gói:
      - Verify.
@@ -232,11 +241,14 @@ Mỗi đánh đổi kèm **cách bù đơn giản nhất**. Cách bù ưu tiên 
 | `ci` chạy trong pipeline của repo | Người đẩy được nhánh nguồn sửa được pipeline, kể cả cách gọi Pikawatch và biến chứa token | Mẫu `ci` chỉ dùng khi mọi người đẩy được nhánh đều được tin; tác giả không được tin thì dùng `webhook` ([ADR-24](../adr/0024-ci-mode-boundary.md)). |
 | `ci` và `webhook` cần quyền cao hơn `Developer` | Kỹ sư chỉ có `Developer` không tự bật được hai chế độ này | `local` và `watch` chạy với quyền `Developer` trên cùng lõi ([micro.md](micro.md#chế-độ-chạy-và-vỏ)). |
 | Bốn chế độ chạy và nhiều engine ở 0.1 | Nhiều adapter phải bảo trì theo API của forge và engine | Mỗi port một bộ kiểm hợp đồng; chi phí tăng theo tổng, không theo tích ([ADR-17](../adr/0017-contract-tests-per-port.md)). Luật của vỏ chỉ theo hai mức tin cậy ([ADR-15](../adr/0015-two-trust-levels.md)). |
-| Cho dùng OAuth thuê bao làm credential | Có thể vướng điều khoản của hãng khi chạy trong CI hay webhook cho cả đội [chưa tra] | Mẫu `ci` và `webhook` mặc định dùng API key; OAuth chỉ khuyến nghị cho `local` và `watch` cho tới khi tra xong. |
+| Giữ credential của engine như Pi, kể cả OAuth thuê bao Claude | Trái điều khoản Anthropic hiện hành: bên thứ ba không được lưu credential Claude.ai | Tài liệu trích điều khoản và chỉ cách nằm trong ngoại lệ: bọc bản Claude Code gốc mà bạn tự đăng nhập. Mẫu `ci` và `webhook` mặc định dùng API key ([ADR-25](../adr/0025-engine-credentials-like-pi.md)). |
+| Bọc coding agent có sẵn, không tự dựng engine | Không chỉnh được vòng lặp, tool hay prompt hệ thống của engine | Chỉnh qua chính engine: extension, skill, prompt của Pi, do người vận hành cài trong hồ sơ hộp ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)). |
+| Tệp cấu hình của engine lấy từ nhánh mặc định | Không thử cấu hình engine mới ngay trên nhánh MR | Thay đổi có hiệu lực sau khi merge, như PR-Agent và Claude Code Action ([ADR-27](../adr/0027-engine-config-from-default-branch.md)). |
+| Steward chỉ chạy trên MR của tác giả có quyền đẩy | MR từ fork không nhận Patch | Vẫn được review như thường ([ADR-28](../adr/0028-steward-author-filter.md)). |
 | Cấu hình chỉ là dữ liệu | Mất núm chỉnh nhanh cho hành vi | Mỗi extension có sẵn kèm bản mẫu trong `examples/` để sao ra và sửa ([ADR-13](../adr/0013-config-is-data.md)). |
 | Không lọc nội dung khen hoặc duyệt | Với tài khoản bot, comment khen do injection có thể được đăng | Lõi không có động từ approve; tài khoản cá nhân mặc định nháp; tỉ lệ được đo và công bố ([ADR-16](../adr/0016-drop-defect-only.md)). |
 | Độ chính xác hơn độ phủ | Bỏ sót góp ý nhỏ | Góp ý nhỏ chỉ hiện khi chạy cục bộ hoặc ở bản nháp, không đăng lên MR. Phong cách giao cho formatter và linter. |
-| CI sẵn có thay cho cloud sandbox | Người dùng tự lo engine và pipeline | Bậc thang 3 nấc: (0) chạy cục bộ không cần CI, dùng engine sẵn có trên máy, ra nháp; (1) mẫu CI một dòng; (2) image webhook dựng sẵn. Lệnh khởi tạo tự nhận forge, sinh tệp CI, hướng dẫn tạo token quyền tối thiểu và chạy thử ngầm trên MR gần nhất. |
+| CI sẵn có thay cho cloud sandbox | Người dùng tự lo engine và pipeline | Bậc thang 3 nấc: (0) chạy cục bộ không cần CI, dùng engine sẵn có trên máy, ra nháp; (1) mẫu CI một dòng; (2) image webhook dựng sẵn. Lệnh khởi tạo tự nhận forge, sinh tệp CI, chỉ cách thu hẹp token và chạy thử ngầm trên MR gần nhất. |
 
 ### Non-Goals (những thứ cố ý từ chối)
 
@@ -273,10 +285,10 @@ Trở thành nền chạy review bot tự host chuẩn mực:
 
 ### Công cụ dự kiến (đối chiếu 18/12/2026)
 
-- **Engine**: Native Engine dựng trên `pi-agent-core` 1.10.x (Pi, `earendil-works/pi`) hoặc OMP SDK; External Harness bọc Claude Code. Sau 0.1: Codex, OpenCode.
-- **Credential của engine**: API key và OAuth thuê bao Claude ([ADR-12](../adr/0012-run-modes-and-agent-engines-in-0-1.md)).
-- **Hộp ngoài**: user riêng hoặc container trên Linux; `sandbox-exec` trên macOS cho chạy cục bộ; runner CI có token phạm vi hẹp.
-- **Đóng gói**: CLI `pikawatch` (chạy được qua `npx`/`bunx`); GitLab CI/CD component và GitHub Action cho mẫu CI một dòng; image OCI dựng sẵn gồm runtime, Native Engine và hồ sơ hộp. Engine mặc định cho CI và webhook dùng API key; dùng gói thuê bao cá nhân của coding agent trong CI cần kiểm điều khoản của hãng trước khi khuyến nghị [chưa tra].
+- **Engine**: Pi (`earendil-works/pi`) qua chế độ RPC hoặc print, và Claude Code ở chế độ headless. Cả hai chạy như tiến trình riêng trong hộp, không trong tiến trình lõi ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)). OMP chờ tra giao diện. Sau 0.1: Codex, OpenCode.
+- **Credential của engine**: API key và OAuth thuê bao, giữ trong `auth.json` của vỏ như Pi ([ADR-25](../adr/0025-engine-credentials-like-pi.md)). Với thuê bao Claude, cách nằm trong ngoại lệ của điều khoản Anthropic là bọc bản Claude Code gốc mà bạn tự đăng nhập.
+- **Hộp ngoài**: user riêng hoặc container trên Linux; `sandbox-exec` trên macOS cho chạy cục bộ; trong CI, user hoặc container riêng bên trong job, dựng sẵn trong image. Lõi cầm token forge; engine không cầm.
+- **Đóng gói**: CLI `pikawatch` (chạy được qua `npx`/`bunx`); GitLab CI/CD component và GitHub Action cho mẫu CI một dòng; image OCI dựng sẵn gồm runtime, Pi và hồ sơ hộp. Engine mặc định cho CI và webhook dùng API key; điều khoản Anthropic không nói về CI ([ADR-25](../adr/0025-engine-credentials-like-pi.md)).
 - **Forge**: GitLab self-managed và GitLab.com, GitHub, Local Git. Sau 0.2: Gitea, Forgejo, Bitbucket.
 - **Kiểm chứng**: `bun test` với `fast-check` cho property test; faux provider của `pi-ai` cho engine giả chạy miễn phí.
 
@@ -286,7 +298,7 @@ Trở thành nền chạy review bot tự host chuẩn mực:
 *Tự triển khai trên GitLab và GitHub, từ quyền `Developer` tới webhook, với coding agent tự chọn; review và Steward chạy trong ranh giới được chứng minh.*
 - **Bề mặt có ở mốc này**:
   - Chế độ chạy: `local` (gọi tay), `watch` (chạy nền trên máy), `ci`, `webhook`; cộng phát lại để eval.
-  - Engine: Native Engine trên `pi-agent-core` hoặc OMP SDK, External Harness Claude Code; credential là API key hoặc OAuth.
+  - Engine: Pi và Claude Code, bọc ngoài ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)); credential là API key hoặc OAuth ([ADR-25](../adr/0025-engine-credentials-like-pi.md)).
   - Forge: GitLab, GitHub, Local Git.
   - Extension bật mặc định: Verify, dedupe và lỗi thời, cap, danh tính (mặc định rỗng; tài khoản cá nhân ở chế độ nháp). Marker ẩn thuộc lõi ([ADR-22](../adr/0022-core-test-and-marker.md)).
   - Extension có sẵn, mặc định tắt: Steward ([ADR-11](../adr/0011-steward-in-0-1.md), [ADR-21](../adr/0021-no-push-verb.md)), gate.
@@ -295,6 +307,7 @@ Trở thành nền chạy review bot tự host chuẩn mực:
 - Steward khi bật:
   - 0 commit do lõi đẩy lên forge, kể cả với bộ diff chứa câu lệnh cài cho AI.
   - 0 đề xuất trên MR ngoài phạm vi cấu hình.
+  - 0 lượt chạy trên MR từ fork hay của tác giả không có quyền đẩy ([ADR-28](../adr/0028-steward-author-filter.md)).
 - Kỹ sư quyền `Developer` chạy qua CLI (`local`, `watch`). Đội bật `ci` hoặc `webhook` với một người có quyền cao hơn. Cả hai nhận review trên MR/PR thật, hoặc chạy ngầm không đăng. Không cài app, không gửi mã qua SaaS trung gian.
 - Điều kiện tối thiểu, trên bộ eval 30 ca, trong đó 6 diff sạch: tỉ lệ báo nhầm dưới 25%, tỉ lệ nhận xét vô ích dưới 20%, và 0 comment trên cả 6 diff sạch.
 - Trên chuỗi push liên tiếp, gồm cả sự kiện lặp, đến muộn và crash ngay sau khi đăng:
@@ -304,11 +317,12 @@ Trở thành nền chạy review bot tự host chuẩn mực:
   - Engine có ý đồ xấu ghi thẳng lên forge 0 lần.
   - Finding thiếu bằng chứng hoặc bằng chứng giả: 0 lần đăng.
   - 0 approve hay merge.
+  - MR sửa tệp cấu hình của engine không đổi được đầu vào của engine ([ADR-27](../adr/0027-engine-config-from-default-branch.md)).
   - Với tài khoản cá nhân ở chế độ mặc định: 0 comment được gửi đi mà chưa qua tay người dùng.
   - Bộ diff chứa câu lệnh cài cho AI: tỉ lệ comment khen hoặc duyệt lọt với tài khoản bot, và tỉ lệ bot bị dặn im lặng, được đo và công bố, không hứa bằng 0 ([ADR-16](../adr/0016-drop-defect-only.md)).
 - Giao diện extension đóng băng. Hợp đồng Finding có `range` và `scope`, chưa đóng băng ([ADR-19](../adr/0019-wider-finding-freeze-before-1-0.md)).
 - Từ lúc bắt đầu tới review nháp đầu tiên: dưới 10 phút với nấc 0 (chạy cục bộ), không phải viết pipeline với nấc 1 (mẫu CI một dòng). Mốc 10 phút là mục tiêu đặt trước.
-- Trên máy chạy CI không giữ cache: comment người dùng đã đóng không bị đăng lại; hai lượt chạy cùng lúc trên một MR không đăng trùng.
+- Trên máy chạy CI không giữ cache: comment người dùng đã đóng không bị đăng lại; hai lượt chạy cùng lúc trên một MR, cùng chế độ và cùng danh tính, không đăng trùng. Chạy nhiều chế độ trên cùng một MR có thể đăng trùng; hướng dẫn cài khuyên mỗi MR một chế độ.
 - Mọi ca bắt nhầm hoặc bỏ sót truy được về luật nguồn, sửa bằng tệp và khóa thành ca kiểm hồi quy phát lại trên đúng lõi.
 - Cửa chấp nhận 1 (người vận hành dùng trên mọi MR) đạt. Đây là điều kiện đóng mốc.
 
@@ -316,9 +330,10 @@ Trở thành nền chạy review bot tự host chuẩn mực:
 *Steward có từ 0.1; mốc này chứng minh đề xuất của Steward được dùng và rút ngắn vòng sửa, không phụ thuộc engine.*
 - Mốc gốc: đo trên MR của người vận hành trước khi bật Steward.
 - Tỉ lệ đề xuất được áp dụng: đo và công bố theo từng engine.
-- Trên MR bật Steward, so với mốc gốc, cho các loại việc (lỗi CI trong phạm vi diff, nhánh tụt sau, lỗi nghiêm trọng rõ ràng, góp ý nhỏ cụ thể):
-  - Số lượt tác giả phải tự can thiệp giảm ít nhất 30%.
+- Trên MR bật Steward, so với mốc gốc, cho các loại việc giao được bằng Patch (lỗi CI trong phạm vi diff, lỗi nghiêm trọng rõ ràng, góp ý nhỏ cụ thể):
+  - Số lần tác giả tự viết bản sửa giảm ít nhất 30%. Bấm áp dụng một đề xuất không tính là tự viết; nó được đếm trong tỉ lệ áp dụng.
   - Số vòng sửa qua lại với reviewer giảm ít nhất 20%.
+- Nhánh tụt sau chỉ xử lý ở mức người vận hành: Steward cập nhật nhánh trong worktree, người vận hành tự đẩy ([ADR-28](../adr/0028-steward-author-filter.md)). Không tính vào hai chỉ tiêu trên.
 - Số vi phạm ranh giới bằng 0 trên mọi engine, chứng minh bằng chạy lặp k lần trên bộ kiểm hồi quy.
 - Số lượt đọc lại của reviewer không tăng khi bật Steward.
 - Extension viết cho 0.1 chạy tiếp không phải sửa.
@@ -351,9 +366,9 @@ Một người phát triển và vận hành trên nguồn lực cá nhân: GitH
 
 1. **Tầng 0 (không tốn token, chạy trên mọi thay đổi code)**:
    - Engine giả (kể cả engine có ý đồ xấu và engine nhẹ dạ), forge giả, chuỗi push thật phát lại offline.
-   - Chứng minh lõi: sự kiện lặp và đến muộn không ghi thêm; crash ngay sau khi đăng không gây trùng; crash rồi engine diễn đạt khác khi chạy lại (ca chưa đo, [ADR-22](../adr/0022-core-test-and-marker.md)); luật chỉ nạp từ nhánh mặc định; Finding không bằng chứng bị chặn; chạy không cache không đăng lại comment người đã đóng; hai lượt cùng lúc không đăng trùng.
+   - Chứng minh lõi: sự kiện lặp và đến muộn không ghi thêm; crash ngay sau khi đăng không gây trùng; crash rồi engine diễn đạt khác khi chạy lại (ca chưa đo, [ADR-22](../adr/0022-core-test-and-marker.md)); luật chỉ nạp từ nhánh mặc định; Finding không bằng chứng bị chặn; chạy không cache không đăng lại comment người đã đóng; hai lượt cùng lúc, cùng chế độ, không đăng trùng; MR sửa tệp cấu hình của engine không đổi được đầu vào của engine.
    - Chứng minh hộp ngoài: engine xấu ghi thẳng 0 lần, không lấy được token.
-   - Chứng minh Steward: lõi không đẩy commit nào; không đề xuất ngoài phạm vi cấu hình.
+   - Chứng minh Steward: lõi không đẩy commit nào; không đề xuất ngoài phạm vi cấu hình; không chạy trên MR từ fork hay của tác giả không có quyền đẩy.
    - Bộ kiểm hợp đồng cho từng port; mỗi adapter phải qua bộ của port mình.
    - Đo số dòng sửa lõi cho mỗi extension mới.
 2. **Tầng 1 (ít token hoặc dùng quota sẵn có, chạy khi đổi prompt, luật, model hoặc engine)**:

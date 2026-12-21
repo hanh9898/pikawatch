@@ -14,7 +14,7 @@ Pikawatch làm theo cách đó. Mỗi tính năng nằm trong đúng một gói.
 | `schema` | Finding, Job, Plan, Settings dưới dạng JSON Schema | Máy đọc được | Không import gì. Tài liệu tham chiếu sinh từ đây |
 | `ext` | Verify, dedupe và lỗi thời, cap, danh tính, gate, steward, nits | `Hooks`: `afterEngine`, `beforePublish` | Chỉ import `core` và `schema`. Không giữ trạng thái, không gọi mạng. Tắt hết vẫn qua property test |
 | `adapters/trigger` | Webhook, CLI, CI runner, phát lại | Sinh `MrEvent` | Chỉ import `core`, `schema`. Không import `ext` hay `app` |
-| `adapters/engine` | Native (vòng lặp cộng provider), harness bọc CLI, engine giả, engine xấu, engine hỏng | `Job → Finding[]`, hoặc `Patch` cho job Steward | Như trên. Không cầm token forge |
+| `adapters/engine` | Harness bọc coding agent có sẵn (Pi qua RPC hoặc print, Claude Code headless), engine giả (trên `pi-agent-core` với faux provider), engine xấu, engine hỏng. Mỗi adapter khai báo tệp cấu hình mà engine tự nạp ([ADR-27](../adr/0027-engine-config-from-default-branch.md)) | `Job → Finding[]`, hoặc `Patch` cho job Steward | Như trên. Không cầm token forge. Engine chạy ngoài tiến trình lõi ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)) |
 | `adapters/forge` | GitLab, GitHub, local-git, local-rules, forge giả | `ForgeReader`, `ForgeWriter` ([micro.md](../strategy/micro.md#hợp-đồng)) | Như trên. Token chỉ được nạp vào tiến trình lõi qua adapter này |
 | `adapters/store` | Bộ nhớ đệm trạng thái trên tệp | `StateStore` | Như trên. Không phải nguồn sự thật |
 | `box` | Hồ sơ hộp Linux, macOS, CI; bộ ngắt tiến trình | argv, không kiểu của lõi | Không import `core`. Chỉ nhận argv |

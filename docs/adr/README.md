@@ -6,7 +6,7 @@ Luật: ADR chỉ thêm. Quyết định cũ bị thay thì viết ADR mới và
 
 ADR 0001–0010 ghi thiết kế của prototype 0.0.1, đã bị xóa khỏi working tree ngày 18/12/2026. Chúng được giữ làm lịch sử quyết định.
 
-ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày; ADR 0020–0024 ghi quyết định từ lần review macro thứ hai. Mỗi ADR nói rõ nó thay ADR nào.
+ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày; ADR 0020–0024 ghi quyết định từ lần review macro thứ hai; ADR 0025–0028 ghi quyết định từ lần review thứ ba. Mỗi ADR nói rõ nó thay ADR nào.
 
 | ADR | Tên | Quyết định |
 |---|---|---|
@@ -34,5 +34,9 @@ ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu ti�
 | [0022](0022-core-test-and-marker.md) | Marker thuộc lõi; phép thử lõi giữ 3 bất biến (hanh chốt 21/12/2026) | dedupe và lỗi thời là hook mặc định; lõi không lớn thêm. |
 | [0023](0023-evidence-rule-scope.md) | Luật bằng chứng nói đúng phạm vi (hanh chốt 21/12/2026) | bổ sung ADR-19: chặn trích dẫn không có thật, không chặn nhận định sai; Finding cấp MR trích từ diff. |
 | [0024](0024-ci-mode-boundary.md) | Ranh giới của chế độ `ci` (hanh chốt 21/12/2026) | người đẩy được nhánh nguồn điều khiển pipeline; luật của vỏ ở `ci` chỉ chặn nội dung diff; tác giả không được tin thì dùng `webhook`. |
+| [0025](0025-engine-credentials-like-pi.md) | Credential của engine giữ như Pi (hanh chốt 21/12/2026) | thay hệ quả "[chưa tra]" của ADR-12: vỏ giữ API key và OAuth, kể cả thuê bao Claude, trong `auth.json`; rủi ro với điều khoản Anthropic ghi rõ. |
+| [0026](0026-wrap-existing-coding-agents.md) | Bọc coding agent có sẵn (hanh chốt 21/12/2026) | bỏ Native Engine tự dựng; Pi qua RPC hoặc print, Claude Code headless, chạy ngoài tiến trình lõi. |
+| [0027](0027-engine-config-from-default-branch.md) | Tệp cấu hình engine từ nhánh mặc định (hanh chốt 21/12/2026) | trước khi giao job, vỏ thay tệp cấu hình engine trong worktree bằng bản ở nhánh mặc định. |
+| [0028](0028-steward-author-filter.md) | Steward lọc theo tác giả (hanh chốt 21/12/2026) | Steward chỉ chạy trên MR của tác giả có quyền đẩy, bỏ MR từ fork; Patch nằm ngoài luật bằng chứng; nhánh tụt sau chỉ ở mức người vận hành. |
 
 Thước đo Pi (R1–R9) và trích nguồn ở [`../strategy/pi-audit-report.md`](../strategy/pi-audit-report.md) mục 1.
