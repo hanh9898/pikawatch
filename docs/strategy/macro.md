@@ -413,6 +413,7 @@ Cách giải: **không xây agent, xây orchestrator cho MR**.
 1. **T1. Security boundary thắng mọi thứ**:
    - Hành động nào không giới hạn được bằng sandbox, hoặc bằng việc core không có verb đó, thì dừng ở mức đề xuất cho con người.
    - Không dựa vào prompt, model hay cơ chế an toàn riêng của một engine.
+   - Ngoại lệ duy nhất là khi operator bật autonomy ([ADR-43](../adr/0043-autonomy-mode.md)). Khi đó ranh giới là các cổng xác định: quyền push của tác giả, required checks của forge, lệnh verify, và `sensitivePaths`. Engine thứ hai chỉ là cổng thêm, không bao giờ là cổng duy nhất. Thiếu hay lỗi một cổng thì vẫn dừng ở đề xuất.
 2. **T2. Trước 0.1, core gọn thắng backward compatibility**:
    - Thiết kế nào làm phình core hoặc tạo trạng thái ẩn thì xóa và làm lại, không giữ shim.
    - Giao diện extension freeze ở 0.1. Finding contract freeze trước 1.0 ([ADR-19](../adr/0019-wider-finding-freeze-before-1-0.md)).
