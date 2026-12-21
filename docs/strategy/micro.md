@@ -16,6 +16,7 @@
 - **Plan** (đầu ra sau extension): `{ post: Finding[], resolve: key[], status?: { state, text }, replies?: { thread, body }[], description?: string }`. `replies` là câu trả lời của `ask`. `replies` và `description` không phải Finding, nên evidence rule không áp cho chúng.
 - **Hook**: `afterEngine(findings, ctx)` và `beforePublish(plan, ctx)`. `ctx` gồm event, diff, luật, comment đã đăng và resource. Evidence rule chạy lại sau `beforePublish`.
 - **Forge writer**: `comment`, `resolve`, `status`, `description`, `label`. Đây là closed verb list ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md), [ADR-33](../adr/0033-description-verb.md), [ADR-36](../adr/0036-label-verb.md)).
+  - `comment` và `label` có đích `mr` hoặc `issue`. Chỉ extension `triage` dùng được đích `issue`, và chỉ khi `triage.enabled` đặt ở config của operator. Từ 0.3 ([ADR-40](../adr/0040-issue-target-for-comment-and-label.md)).
   - `label` chỉ gắn label trong `labels.allowed` (config của operator) và chỉ gỡ label do chính nó gắn. Ở draft mode, label đề xuất vào draft comment.
   - `description` chỉ ghi vùng có marker trong mô tả MR. Phần tác giả viết ngoài vùng đó không đổi. Ở draft mode, nó thành draft comment chứa nội dung đề xuất.
   - Token chỉ nằm trong process của core. Hook chạy trong cùng process nên có quyền ngang core.
@@ -30,9 +31,12 @@
   - `orgSettings`: config và `AGENTS.md` của `orgSettingsRepo`, từ default branch. Có từ 0.3 ([ADR-37](../adr/0037-pr-agent-features-21-30.md)).
   - `assignedMrs`: các MR được giao cho operator. Dùng cho `watch`.
   - `linkedIssues`: các issue mà MR đóng hoặc liên kết, theo API của GitLab và GitHub. Nội dung issue là đầu vào không được tin ([ADR-32](../adr/0032-core-parity-with-pr-agent.md)).
+  - `feedback`: reaction, reply và trạng thái resolve trên comment của bot. Dùng để đo phản hồi thật ([ADR-39](../adr/0039-features-41-50.md)).
+  - `openMrs`: các MR đang mở của repo. Dùng cho job theo lịch, từ 0.2.
+  - `newIssues`: issue mới hoặc vừa sửa từ lần quét trước. Dùng cho `triage`, từ 0.3.
   - `canPush(user)`: một user có quyền push vào repo không. Dùng cho `commands.callers: push` ([ADR-34](../adr/0034-comment-commands.md)).
   - `authorCanPush`: MR author có quyền push vào repo và MR không từ fork. Dùng cho Steward ([ADR-28](../adr/0028-steward-author-filter.md)) và lệnh verify ([ADR-29](../adr/0029-verify-by-running-commands.md)).
-- **Capability của forge**: mỗi adapter khai báo `{ draft, suggestion, status, description, label }`. Shell chọn cách đăng theo khai báo này.
+- **Capability của forge**: mỗi adapter khai báo `{ draft, suggestion, status, description, label, threadSummary, issue }`. Shell chọn cách đăng theo khai báo này.
   - Thiếu `draft` thì không có draft mode, và shell báo một dòng.
   - Thiếu `suggestion` thì Patch thành comment kèm diff.
 - **Rule loader**: gộp luật theo thứ tự: shared rule pack → `AGENTS.md` của repo settings tổ chức (từ 0.3) → `AGENTS.md` ở gốc (hoặc `rulesPath`) → `AGENTS.md` trong thư mục của file. Khi luật mâu thuẫn, file gần hơn thắng. Mọi file đều đọc từ default branch qua `defaultBranchFile`.
@@ -83,6 +87,13 @@
   - File khớp `ignore.paths` bị bỏ khỏi diff trước khi dispatch job.
 - **Sự kiện kích hoạt** ([ADR-37](../adr/0037-pr-agent-features-21-30.md)): `triggers.events: [opened, reopened, readyForReview, push]`, mặc định cả bốn. `triggers.drafts` mặc định `false`. `triggers.skipBaseMerge` và `triggers.skipBotCommits` mặc định `true`. Lệnh qua comment vẫn chạy trên MR draft.
 - **Review trước khi push** ([ADR-37](../adr/0037-pr-agent-features-21-30.md)): `pikawatch review --diff <file|->` và `pikawatch review --worktree`. Không cần forge token, in ra terminal, không đăng. Luật đọc từ ref default branch trên máy (ví dụ `origin/HEAD`). Trust level operator. Mẫu pre-push hook nằm trong `dist/`.
+- **Xuất kết quả máy đọc** ([ADR-39](../adr/0039-features-41-50.md)): `--format text | json | codequality`, mặc định `text`. `json` là danh sách Finding đã qua evidence rule. `codequality` theo định dạng Code Quality của GitLab (`check_name`, `fingerprint`, `severity`), để Finding hiện trong widget của MR. Ở `ci`, file là artifact của job. `sarif` có từ 0.2.
+- **Job theo lịch** (từ 0.2, ([ADR-39](../adr/0039-features-41-50.md))): `schedules: [{ cron, task }]`, mặc định rỗng. `task: remind | health`. `remind` comment nhắc trên MR mở quá `remind.after` mà chưa ai review. `health` gửi báo cáo repo qua `notify.channels`. Ở `ci`: scheduled pipeline của GitLab (`CI_PIPELINE_SOURCE` là `schedule`) hoặc `schedule` của GitHub Actions.
+- **Nguồn ticket** ([ADR-39](../adr/0039-features-41-50.md)): `tickets.sources: [forge, backlog]`, mặc định `[forge]`. `forge` là `linkedIssues`.
+  - `backlog`: Backlog.com (Nulab). Option `tickets.backlog.host` (ví dụ `xxx.backlog.com`, `xxx.backlog.jp`, `xxx.backlogtool.com`) và `tickets.backlog.projects` (project key).
+  - Shell tìm key dạng `PROJ-123` trong tiêu đề, mô tả, tên nhánh và commit message, rồi gọi API v2 đọc issue và comment.
+  - Credential là API key (header `Backlog-API-Key`) hoặc OAuth2 access token, nằm trong `auth.json` hoặc `secrets.provider`. Engine không giữ credential này. Nội dung ticket là đầu vào không được tin.
+  - Interface chung: `ticket(key) → { title, body, status, comments }`. Jira, Linear, Asana thêm được theo interface này.
 - **Báo tiến độ và lỗi** ([ADR-37](../adr/0037-pr-agent-features-21-30.md)): `report.progress` (mặc định `true`) set status `pending`, context `pikawatch/run`. `report.failure: comment | none`, mặc định `comment`, lý do lấy từ danh sách cố định: timeout, engine lỗi, forge giới hạn, MR quá lớn. `report.errorDetails` mặc định `false`, chỉ đặt ở config của operator.
 - **Context ngoài repo** (từ 0.3, [ADR-37](../adr/0037-pr-agent-features-21-30.md)): `context.submodules` mặc định `false`. `context.repos` là allowlist ở config operator. Shell clone bằng token của nó vào sandbox, chỉ đọc. Diff đổi con trỏ submodule được mở rộng thành diff giữa hai commit.
 - **Webhook** ([ADR-38](../adr/0038-pr-agent-features-31-40.md)): từ chối request không qua xác thực. GitLab: so `X-Gitlab-Token` theo thời gian hằng. GitHub: HMAC SHA-256 ở `X-Hub-Signature-256`. Thiếu secret thì không khởi động. Body giới hạn bằng `webhook.maxBodyBytes`. Event chỉ cho biết MR nào cần xem; head và trạng thái đọc lại từ forge.
@@ -102,6 +113,7 @@
 - **Máy CI không giữ cache**: reconciler đọc lại từ forge cả những comment bot đã đăng mà người dùng đã resolve. Nhờ vậy nó không đăng lại thứ người dùng đã gạt đi.
 - **Secret scan trước job**: tùy chọn. Shell gọi công cụ quét có sẵn (ví dụ gitleaks) trên diff. Thấy secret thì không dispatch job.
 - **Chi phí**: engine in số token ra stderr dạng JSON một dòng. Shell ghi số này vào log. `pikawatch doctor` cộng tổng.
+- **Phản hồi thật** ([ADR-39](../adr/0039-features-41-50.md)): shell ghi vào log phản hồi trên comment của bot: reaction 👍/👎, reply bắt đầu bằng một từ trong `feedback.negativeWords` (mặc định `sai`, `wrong`), thread được resolve mà dòng đó không đổi. `pikawatch doctor` tính tỉ lệ false positive thật theo engine, luật nguồn và mục review. Mặc định bật. Không gửi số liệu ra ngoài.
 - **Observability và thông báo** (từ 0.2, [ADR-35](../adr/0035-next-ten-pr-agent-features.md)): `otel.exporter: none | console | otlp | prometheus`, mặc định `none`; span dựng từ log, không gắn URL MR trừ khi bật `otel.includeMrUrl`. `notify.channels` (Slack, Teams, webhook, file), mặc định rỗng. Cả hai chỉ đặt ở config của operator.
 - **Identity**:
   - `bot` / `personal`, chọn bằng credential.
@@ -124,7 +136,9 @@
   - Gate nối với branch protection của forge.
 - **Steward**: extension `steward`, mặc định tắt ([ADR-11](../adr/0011-steward-in-0-1.md), [ADR-21](../adr/0021-no-push-verb.md)). Config:
   - `steward.scope`: `own | assigned | all`, mặc định `own`.
-  - `steward.tasks`: `[fix, changelog, docs]`, mặc định `[fix]`. `changelog` và `docs` có từ 0.2 ([ADR-35](../adr/0035-next-ten-pr-agent-features.md)).
+  - `steward.tasks`: `[fix, changelog, docs, rules, docsSync]`, mặc định `[fix]`. `changelog` và `docs` có từ 0.2 ([ADR-35](../adr/0035-next-ten-pr-agent-features.md)). `rules` và `docsSync` có từ 0.2 ([ADR-39](../adr/0039-features-41-50.md)):
+    - `rules`: khi một luật nhận đủ `feedback.threshold` phản hồi tiêu cực, Steward đề xuất Patch sửa `AGENTS.md`. Không có memory ẩn. Luật chỉ đổi khi người merge Patch vào default branch. Ở trust level operator, Patch nằm ở nhánh `pikawatch/rules`.
+    - `docsSync`: diff chạm `docsSync.api` (glob) mà không chạm `docsSync.docs` (glob) thì Steward đề xuất Patch sửa docs.
   - Chỉ chạy khi `authorCanPush` đúng: MR author có quyền push vào repo và MR không từ fork ([ADR-28](../adr/0028-steward-author-filter.md)). Áp dụng cho cả bốn run mode.
   - Patch không qua evidence rule. Người bấm apply là người duyệt cuối cùng. Đội muốn chặn thêm thì dùng branch protection của forge.
   - Trước khi giao Patch, shell apply Patch lên bản sao worktree và chạy lại `verify.commands`. Lệnh nào xanh trước Patch mà đỏ sau Patch thì Patch bị bỏ. Không có `verify.commands` thì Patch kèm một dòng "chưa chạy test" ([ADR-29](../adr/0029-verify-by-running-commands.md)).
@@ -141,8 +155,12 @@
   - `review.scope` có thêm `perCommit` từ 0.2 ([ADR-38](../adr/0038-pr-agent-features-31-40.md)).
   - `review.instructions` và `commands.<lệnh>.instructions`: vài dòng thêm vào prompt của lệnh, đọc từ default branch ([ADR-38](../adr/0038-pr-agent-features-31-40.md)).
   - `stale.mode: rerun | lineChanged | both`, mặc định `rerun`. `lineChanged` resolve thread của bot khi chính dòng đó bị sửa, không gọi model ([ADR-38](../adr/0038-pr-agent-features-31-40.md)).
+  - `review.pathInstructions: [{ paths, instructions }]`: hướng dẫn thêm vào prompt khi diff chạm file khớp glob `paths`. Đọc từ default branch ([ADR-39](../adr/0039-features-41-50.md)).
+  - `review.sections` thêm được `score` và `verdict` (kèm risk của model). Phần của model chỉ làm gate đỏ được. Verdict đỏ phải trỏ tới ít nhất một Finding đã qua evidence rule; không trỏ được thì bỏ. `gate.minScore` mặc định không đặt ([ADR-39](../adr/0039-features-41-50.md)).
+  - `summary.asThread`, mặc định `false`: comment tóm tắt run thành thread resolve được. Chỉ GitLab; trên GitHub shell bỏ option và ghi log ([ADR-39](../adr/0039-features-41-50.md)).
 - **Risk check**: extension `risk`, mặc định bật, không gọi model ([ADR-35](../adr/0035-next-ten-pr-agent-features.md)). Gắn cờ `risk.sensitivePaths` và kiểu thay đổi rủi ro: file CI, lockfile, migration, xóa test. Kết quả vào comment tóm tắt run và làm đầu vào cho gate.
 - **Labels**: extension `labels`, mặc định tắt, từ 0.2 ([ADR-36](../adr/0036-label-verb.md)). `labels.allowed` (config của operator), `labels.kinds: [effort, security, custom]`.
+- **Triage**: extension `triage`, mặc định tắt, từ 0.3 ([ADR-39](../adr/0039-features-41-50.md), [ADR-40](../adr/0040-issue-target-for-comment-and-label.md)). Đọc issue mới, đề xuất label trong `labels.allowed`. `triage.mode: comment | label`, mặc định `comment`. Nội dung issue là đầu vào không được tin. Reconciler dùng `updated_at` của issue và marker thay cho head. Nguồn event: `watch`, `webhook`, `ci` trên GitHub (`issues`); GitLab dùng scheduled pipeline quét issue mới.
 - **Describe**: extension `describe`, mặc định tắt ([ADR-33](../adr/0033-description-verb.md)).
   - `describe.target: description | comment`, mặc định `description`.
   - `describe.title: keep | suggest`, mặc định `keep`.

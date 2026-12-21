@@ -34,7 +34,7 @@
 | Sandbox profile | Thiết lập sandbox cho từng loại job, ví dụ engine được mang config nào vào | — |
 | Supervisor | Process bọc ngoài engine để theo dõi và ngắt engine khi cần. Circuit breaker chạy ở đây | — |
 | Forge writer / forge reader | Forge writer là chỗ duy nhất trong core gửi lệnh ghi lên forge. Forge reader gồm các lệnh đọc từ forge: head, diff, file ở default branch, comment bot đã đăng | — |
-| Verb / closed verb list | Verb là một lệnh ghi mà forge writer cho phép. Closed verb list nghĩa là chỉ có đúng `comment`, `resolve`, `status`, `description`, `label` ([ADR-33](../adr/0033-description-verb.md), [ADR-36](../adr/0036-label-verb.md)). Không có approve, merge hay push | — |
+| Verb / closed verb list | Verb là một lệnh ghi mà forge writer cho phép. Closed verb list nghĩa là chỉ có đúng `comment`, `resolve`, `status`, `description`, `label` ([ADR-33](../adr/0033-description-verb.md), [ADR-36](../adr/0036-label-verb.md)). Không có approve, merge hay push. `comment` và `label` có thêm đích `issue`, chỉ cho extension `triage` ([ADR-40](../adr/0040-issue-target-for-comment-and-label.md)) | — |
 | Shared rule pack | Bộ luật review dùng chung cho nhiều repo. Rule loader nạp nó trước `AGENTS.md` của repo | — |
 | Contract / Finding contract | Contract là định dạng dữ liệu cố định giữa hai phần. Finding contract là định dạng của một nhận xét mà engine trả về | — |
 | Rule loader | Phần của core đọc luật review. Nó chỉ đọc từ default branch, để MR không tự đổi được luật review chính nó | — |
@@ -94,6 +94,8 @@
 | AI attribution | Dòng ghi "do AI tạo" mà nhiều công cụ tự gắn vào commit, PR hay comment | — |
 | Subscription / session | Subscription là gói thuê bao của nhà cung cấp model, ví dụ thuê bao Claude. Session là một phiên làm việc của coding agent | — |
 | Lệnh verify (`verify.commands`) | Lệnh của repo (test, linter, type check) mà shell chạy trong sandbox trước job review. Output do shell ghi là một nguồn bằng chứng ([ADR-29](../adr/0029-verify-by-running-commands.md)) | — |
+| Phản hồi thật | Reaction, reply và trạng thái resolve trên comment của bot, shell ghi vào log để tính tỉ lệ false positive ngoài eval set ([ADR-39](../adr/0039-features-41-50.md)) | — |
+| Nguồn ticket | Nơi shell đọc ticket cho mục `ticket`: issue liên kết trên forge, hoặc Backlog.com ([ADR-39](../adr/0039-features-41-50.md)) | — |
 | Tham chiếu session | Id hoặc path của session engine, ghi trong log để operator mở lại ([ADR-30](../adr/0030-engine-session-in-log.md)) | — |
 | Milestone | Mốc phát triển 0.1, 0.2, 0.3. Mỗi milestone chỉ đóng khi đạt các threshold đặt trước | — |
 | Adoption gate | Cửa đo có người dùng thật hay không. Có 3 gate, qua theo thứ tự: operator dùng trên mọi MR, đồng nghiệp tự cài, người ngoài dùng | — |

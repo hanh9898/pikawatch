@@ -122,7 +122,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
 5. **Market Category (danh mục thị trường)**
    - **Self-hosted review bot runtime**: nền chạy review bot tự host. Người dùng mang engine và luật của mình. Sản phẩm lo trạng thái MR, chất lượng comment và security boundary.
 
-### 40 tính năng ngang PR-Agent, cộng tính năng riêng
+### 50 tính năng ngang PR-Agent và các công cụ khác, cộng tính năng riêng
 
 Pikawatch phải có 10 tính năng cốt lõi nhất của PR-Agent ở 0.1 ([ADR-32](../adr/0032-core-parity-with-pr-agent.md)). Danh sách lấy từ bảng tính năng và `configuration.toml` của PR-Agent 0.51.0 (PyPI, đọc 21/12/2026).
 
@@ -184,11 +184,27 @@ Thêm 10 tính năng nữa ([ADR-38](../adr/0038-pr-agent-features-31-40.md)). C
 | 39 | Thêm forge | Azure DevOps, Gerrit, CodeCommit | Không làm | — |
 | 40 | Hướng dẫn riêng từng lệnh | `extra_instructions` | `review.instructions`, `commands.<lệnh>.instructions` | 0.1 |
 
+Thêm 10 tính năng nữa ([ADR-39](../adr/0039-features-41-50.md), [ADR-40](../adr/0040-issue-target-for-comment-and-label.md)). PR-Agent gần như đã hết tính năng chưa so, nên nguồn mở rộng sang GitLab Duo Code Review, Claude Code Action và ý tưởng riêng. Cột PR-Agent ghi PR-Agent có gì cho cùng nhu cầu:
+
+| # | Tính năng | PR-Agent 0.51.0 | Pikawatch | Milestone |
+|---|---|---|---|---|
+| 41 | Hướng dẫn theo glob (như `fileFilters` của GitLab Duo) | Không có; `repo_context_files` nhận glob nhưng chỉ để đưa file vào context | `review.pathInstructions` | 0.1 |
+| 42 | Học từ phản hồi, không có memory ẩn | Không có | `steward.tasks: rules`: Patch sửa `AGENTS.md`, người merge mới có hiệu lực | 0.2 |
+| 43 | Đo phản hồi thật | Reaction chỉ báo trạng thái lệnh | Log ghi 👍/👎, reply "sai", thread resolve mà dòng không đổi; `doctor` tính false positive thật | 0.1 |
+| 44 | Xuất kết quả máy đọc (như structured outputs của Claude Code Action) | Không có | `--format json \| codequality`; `sarif` ở 0.2 | 0.1 |
+| 45 | Job theo lịch (như scheduled maintenance của Claude Code Action) | Không có | `schedules: [{ cron, task: remind \| health }]` | 0.2 |
+| 46 | Issue triage (như Claude Code Action) | Không có | Extension `triage`, verb `comment` và `label` có đích `issue` | 0.3 |
+| 47 | Summary dạng thread | `publish_review_as_thread` (GitLab) | `summary.asThread`, mặc định tắt, chỉ GitLab | 0.1 |
+| 48 | Score, risk, verdict từ model | `require_score_review`, `require_risk_assessment`, `require_merge_recommendation` | `review.sections` thêm `score`, `verdict`; model chỉ làm gate đỏ được | 0.1 |
+| 49 | Đồng bộ docs khi API đổi (như Claude Code Action) | `/add_docs` chỉ viết docstring | `steward.tasks: docsSync` | 0.2 |
+| 50 | Ticket từ Backlog.com | `[jira]`, `[linear]`, `[asana]`; không có Backlog.com | `tickets.sources: [forge, backlog]` | 0.1 |
+
 Không làm:
 - Auto-approval, vì core không có verb approve.
 - `similar_issue`, vì cần vector DB, trái non-goal "không dựng DB".
 - Routing model và model dự phòng.
 - Azure DevOps, Gerrit, CodeCommit.
+- Jira, Linear, Asana chưa làm. Thêm được theo cùng interface nguồn ticket ([ADR-39](../adr/0039-features-41-50.md)).
 
 Tính năng riêng, PR-Agent không có (chi tiết ở Unique Attributes):
 - Mọi coding agent làm engine, trên cả GitLab và GitHub.
@@ -198,6 +214,8 @@ Tính năng riêng, PR-Agent không có (chi tiết ở Unique Attributes):
 - Mở lại session của engine để hỏi vì sao có một Finding ([ADR-30](../adr/0030-engine-session-in-log.md)).
 - Replay chuỗi sự kiện MR trên đúng core.
 - Engine chạy trong sandbox, không giữ token forge.
+- Học từ phản hồi bằng Patch sửa `AGENTS.md`, không bằng memory ẩn ([ADR-39](../adr/0039-features-41-50.md)).
+- Tỉ lệ false positive thật, đo từ phản hồi trên MR, không chỉ trên eval set.
 
 ### Where-to-Play, How-to-Win và Can't/Won't Test
 
@@ -205,6 +223,7 @@ Tính năng riêng, PR-Agent không có (chi tiết ở Unique Attributes):
   - **Review và chăm sóc MR trong ranh giới cứng**, bằng engine và identity của người dùng.
   - **Đo và nâng hiệu quả của Steward.**
   - **Gate và shared rule pack**, bật khi đội cần.
+  - Hai chỗ ra ngoài vòng đời MR, đều mặc định tắt: job theo lịch (0.2) và issue triage (0.3) ([ADR-39](../adr/0039-features-41-50.md), [ADR-40](../adr/0040-issue-target-for-comment-and-label.md)).
 - **How-to-Win**: thắng ở chỗ 3 khác biệt đã kiểm tra gặp nhau (xem Unique Attributes):
   - Mọi coding agent, trên cả GitLab và GitHub. Engine thay được; giá trị nằm ở trạng thái MR và chất lượng comment. Agent đọc ngoài diff, verify bằng lệnh chạy thật và dùng skill của đội.
   - Chạy với quyền `Developer` ở `local` và `watch`, mở lên `ci` và `webhook` trên cùng core. Tự host, không thu middleman fee.
@@ -427,7 +446,7 @@ PR-Agent là phương án gần nhất. Bảng dưới ghi những gì Pikawatch
 | Engine đọc worktree và chạy tool | Bề mặt tấn công lớn hơn. PR-Agent chỉ gửi diff và context có giới hạn tới model. Process con duy nhất nó gọi là `git clone --depth 1`. | Sandbox: engine không giữ token forge, mạng chỉ tới API của model. Không có sandbox thì draft mode. |
 | Gọi engine qua CLI | Phải cài, pin và cấp credential cho thêm một CLI. Engine đổi giao diện thì adapter gãy. PR-Agent đổi model bằng một dòng config, qua LiteLLM. | Image prebuilt có sẵn engine đã pin. Engine port có contract test ([ADR-17](../adr/0017-contract-tests-per-port.md)). Phiên bản engine chưa qua replay suite thì chạy draft mode ([micro.md](micro.md#run-mode-và-shell)). |
 | Ba forge ở 0.1 | PR-Agent có 10 git provider: GitHub, GitLab, Bitbucket Cloud, Bitbucket Server, Azure DevOps, Gitea, Gerrit, CodeCommit, local git và plain diff (đếm file trong `pr_agent/git_providers/`). | Forge port có contract test. Thêm forge là thêm một adapter package, core không đổi. |
-| 38 trên 40 tính năng, không phải mọi lệnh | PR-Agent có thêm routing model, model dự phòng, Azure DevOps, Gerrit, CodeCommit, similar_issue và auto-approval ([ADR-32](../adr/0032-core-parity-with-pr-agent.md), [ADR-35](../adr/0035-next-ten-pr-agent-features.md)). | Lệnh mới là extension do operator cài. Như Pi, có thể nhờ chính coding agent viết extension. Không đưa vào core. |
+| 48 trên 50 tính năng, không phải mọi lệnh | PR-Agent có thêm routing model, model dự phòng, Azure DevOps, Gerrit, CodeCommit, Jira, Linear, Asana, similar_issue và auto-approval ([ADR-32](../adr/0032-core-parity-with-pr-agent.md), [ADR-35](../adr/0035-next-ten-pr-agent-features.md), [ADR-39](../adr/0039-features-41-50.md)). | Lệnh mới là extension do operator cài. Như Pi, có thể nhờ chính coding agent viết extension. Không đưa vào core. |
 | Viết mới, không đóng góp vào PR-Agent | Chưa có code. PR-Agent đã có nhiều thứ Pikawatch mới định làm: kiểm quote bằng chứng, gate status theo SHA do các check deterministic quyết định (tắt mặc định), nhớ finding qua các run, resolve thread outdated của bot (GitLab, tắt mặc định), đọc `AGENTS.md` từ default branch. | Chỉ dựng phần khác biệt đã kiểm tra (Unique Attributes). Phần ngang thì học thiết kế của PR-Agent. Milestone 0.1 so trực tiếp trên cùng eval set. |
 
 ### Non-Goals (những thứ cố ý từ chối)
@@ -492,6 +511,7 @@ Trở thành nền chạy review bot tự host chuẩn mực:
   - Bộ lọc bỏ qua, incremental review, ngôn ngữ, mục review tùy chọn, risk check và custom CA ([ADR-35](../adr/0035-next-ten-pr-agent-features.md)).
   - Tóm tắt từ lần trước, kiểm theo issue, review đọc log CI, review trước khi push, chọn sự kiện kích hoạt, báo tiến độ và lỗi, lệnh `config` và `help` ([ADR-37](../adr/0037-pr-agent-features-21-30.md)).
   - Webhook xác thực event, ask nhớ hội thoại, resolve khi dòng bị sửa, describe có sơ đồ, commit message trong job, chỉnh engine, hướng dẫn riêng từng lệnh ([ADR-38](../adr/0038-pr-agent-features-31-40.md)).
+  - Hướng dẫn theo glob, đo phản hồi thật, xuất `json` và `codequality`, summary dạng thread, score và verdict từ model, ticket từ Backlog.com ([ADR-39](../adr/0039-features-41-50.md)).
   - Sandbox profile mẫu cho Linux và macOS, gồm profile riêng cho job ghi code.
 - Mỗi adapter qua contract test của port mình. Mỗi forge và mỗi trust level có một ca end-to-end xanh ([ADR-17](../adr/0017-contract-tests-per-port.md)).
 - Steward khi bật:
@@ -512,6 +532,8 @@ Trở thành nền chạy review bot tự host chuẩn mực:
   - Lệnh verify chạy trên MR từ fork hay của tác giả không có quyền push: 0 lần.
   - 0 approve hay merge.
   - `webhook` nhận event sai token hoặc sai chữ ký: 0 lần ([ADR-38](../adr/0038-pr-agent-features-31-40.md)).
+  - Verdict của model làm gate đỏ mà không trỏ tới Finding có bằng chứng: 0 lần. Verdict của model làm gate xanh: 0 lần ([ADR-39](../adr/0039-features-41-50.md)).
+  - Credential Backlog.com xuất hiện trong job, prompt hay log: 0 lần.
   - Comment của người không nằm trong `commands.callers` kích hoạt lệnh: 0 lần ([ADR-34](../adr/0034-comment-commands.md)).
   - Verb `description` đổi phần mô tả nằm ngoài vùng marker: 0 lần ([ADR-33](../adr/0033-description-verb.md)).
   - MR sửa config file của engine không đổi được đầu vào của engine ([ADR-27](../adr/0027-engine-config-from-default-branch.md)).
@@ -543,6 +565,8 @@ Trở thành nền chạy review bot tự host chuẩn mực:
 - Số lượt đọc lại của reviewer không tăng khi bật Steward.
 - Extension viết cho 0.1 chạy tiếp không phải sửa.
 - Có labels, `steward.tasks` gồm changelog và docs, OTel exporter và kênh thông báo ([ADR-35](../adr/0035-next-ten-pr-agent-features.md), [ADR-36](../adr/0036-label-verb.md)). Verb `label` gắn label ngoài `labels.allowed`: 0 lần.
+- Học từ phản hồi (`steward.tasks: rules`), job theo lịch, đồng bộ docs khi API đổi, xuất `sarif` ([ADR-39](../adr/0039-features-41-50.md)). `AGENTS.md` trên default branch đổi mà không qua người merge: 0 lần.
+- Tỉ lệ false positive thật, đo từ phản hồi trên MR: công bố theo từng engine, cạnh tỉ lệ trên eval set.
 - Tỉ lệ bot bị dặn im lặng giảm qua các vòng, đo trên bộ diff chứa prompt injection ([ADR-8](../adr/0008-injection-content-out-of-scope.md)).
 
 **Milestone 0.3: Composable Team Governance**
@@ -552,6 +576,7 @@ Trở thành nền chạy review bot tự host chuẩn mực:
 - Đổi model, engine hay forge mà kỷ luật và chất lượng giữ nguyên, xác minh bằng regression test suite và sliced eval.
 - Repo settings của tổ chức, config theo thư mục, submodule và repo anh em làm context ([ADR-37](../adr/0037-pr-agent-features-21-30.md)). Repo settings của tổ chức và config thư mục đặt option nới ranh giới: 0 lần có hiệu lực.
 - Secret provider ngoài `auth.json`: Vault, AWS, GCP ([ADR-38](../adr/0038-pr-agent-features-31-40.md)).
+- Issue triage, mặc định tắt ([ADR-39](../adr/0039-features-41-50.md), [ADR-40](../adr/0040-issue-target-for-comment-and-label.md)). Extension khác `triage` ghi lên issue: 0 lần.
 - Finding contract freeze trước khi lên 1.0.
 
 ### Adoption gate
