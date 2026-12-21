@@ -70,8 +70,8 @@ Agents push and open pull requests as the owner's GitHub App, not as the owner's
 
 - The `escalate` job in `claude-review.yml` opens these issues from the review verdict. Agents may also open them.
 - The `escalation` workflow raises an issue one level when nobody adds the `ack` label within `escalation.reraiseAfterHours`.
-- While any `severity:critical` escalation is open, `docs-check` fails and nothing merges. Close the issue to resume.
-- The circuit breaker counts `Revert "` commits in the last `breaker.window` merges. At `breaker.maxReverts`, only revert pull requests merge until the owner sets `breaker.resetAfter` to a commit SHA.
+- While any `severity:critical` escalation is open, `docs-check` fails and nothing merges. Close the issue to resume. The `pause-sync` workflow re-runs `docs-check` on open pull requests whenever the pause may change, so an earlier green result cannot be used to merge.
+- The circuit breaker counts `Revert "` commits in the last `breaker.window` merges. At `breaker.maxReverts`, only revert pull requests merge until the owner sets `breaker.resetAfter` to a commit SHA. A pull request that changes only that field passes the breaker; it still needs the owner's approval as a gate file.
 - The thresholds live in `.github/swarm.json` and are targets, to be tuned from measurements.
 
 ### Plans and drift
@@ -88,6 +88,7 @@ The owner sets these once; files cannot:
   - branches must be up to date;
   - pull requests required, with 0 approvals and "Require review from Code Owners" on;
 - create a GitHub App for the agents, install it on this repository, and run the swarm with its token;
+- set the repository variable `SWARM_BOT_LOGINS` to that App's bot login (for example `my-swarm[bot]`), so the `review` check accepts its pull requests. Never use `*`;
 - add the secret `SECOND_ENGINE_API_KEY` and the variable `SECOND_ENGINE_MODEL` (a Pi model as `provider/id`, from a provider other than Anthropic).
 
 ## Outside contributors

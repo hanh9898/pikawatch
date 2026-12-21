@@ -38,6 +38,9 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Use the workflow token so the job's permissions block limits the reviewer.
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          # The swarm's GitHub App opens pull requests as a bot. Name it exactly; never '*'.
+          # Empty (the default) allows no bots, so the check fails closed (ADR-45).
+          allowed_bots: ${{ vars.SWARM_BOT_LOGINS }}
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
@@ -92,7 +95,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-      actions: read
+      actions: write
     steps:
       - name: Escalate when needed
         env:
@@ -153,4 +156,8 @@ jobs:
             args=(-f title="[${kind}] PR #${PR}: ${PR_TITLE}" -f body="$body" -f "labels[]=escalation" -f "labels[]=severity:${severity}")
             [ -z "$owner" ] || args+=(-f "assignees[]=${owner}")
             gh api "repos/${REPO}/issues" "${args[@]}" --jq '"Opened escalation #\(.number)"'
+          fi
+          # A critical escalation pauses merges: re-run docs-check on open pull requests.
+          if [ "$severity" = critical ]; then
+            gh api -X POST "repos/${REPO}/actions/workflows/pause-sync.yml/dispatches" -f ref="$DEFAULT_BRANCH" >/dev/null || echo "Could not dispatch pause-sync"
           fi

@@ -30,6 +30,7 @@
     - Agent của swarm push và mở PR bằng một GitHub App của chủ dự án, không bằng tài khoản `hanh9898`.
     - Lý do: GitHub không cho người mở PR tự approve PR đó. Nếu agent dùng tài khoản owner, mọi bước "owner duyệt" đều vô nghĩa.
     - Session chạy bằng tài khoản owner được tính là việc owner tự làm. PR của nó chạm file cổng thì owner merge bằng quyền admin.
+    - Claude Code Action từ chối actor là bot, trừ khi tên bot có trong `allowed_bots`. `claude-review` đọc danh sách này từ variable `SWARM_BOT_LOGINS`. Để trống thì không bot nào được, nên check đỏ (fail closed). Không bao giờ dùng `*`.
   - **Escalation** là một GitHub issue có nhãn `escalation` và một nhãn mức độ, giao cho owner:
 
     | Loại | Khi nào | Mức đầu | Ai mở |
@@ -41,10 +42,12 @@
     - Review agent không có quyền ghi issue. Nó chỉ trả trường `escalation` trong verdict; một job shell riêng mở issue.
     - Workflow `escalation` chạy mỗi giờ. Issue không có nhãn `ack` sau `escalation.reraiseAfterHours` giờ (mục tiêu: 24) thì nâng một mức: medium lên high, high lên critical.
     - Còn issue `severity:critical` mở thì `docs-check` đỏ, nên mọi merge dừng lại. Owner đóng issue để chạy lại.
+    - Workflow `pause-sync` chạy lại `docs-check` trên mọi PR đang mở mỗi khi trạng thái tạm dừng có thể đổi: khi issue escalation được gắn nhãn, bỏ nhãn, đóng hay mở lại, và khi job `escalate` hoặc workflow `escalation` đặt mức critical. Nhờ vậy, kết quả xanh cũ trên một commit không đổi không dùng để merge được.
   - **Circuit breaker tự động.**
     - `docs-check` đếm commit có tiêu đề `Revert "` trong `breaker.window` merge gần nhất của default branch (mục tiêu: 20).
     - Đạt `breaker.maxReverts` (mục tiêu: 3) thì mọi PR đỏ, trừ PR chỉ gồm revert.
     - Owner mở lại bằng cách ghi SHA vào `breaker.resetAfter` trong `.github/swarm.json`. Đây là file cổng, nên chỉ owner duyệt được.
+    - PR chỉ đổi đúng trường `breaker.resetAfter` thì qua được breaker đang mở. Đổi bất kỳ trường nào khác thì không.
     - Các ngưỡng nằm trong `.github/swarm.json`, đọc từ default branch.
   - **Tài liệu cho agent.**
     - `AGENTS.md` là bản đồ ngắn, chỉ tới `docs/`. `docs-check` chặn khi nó dài quá `agentsMaxLines` (mục tiêu: 120). Macro check vẫn nằm trong `AGENTS.md`, vì review agent đọc nó.
@@ -64,6 +67,7 @@
   - Còn lệch với Rust: review của LLM vẫn đủ để merge file ý định. Đây là lựa chọn có chủ đích của chủ dự án.
   - Escalation không ai nhận cuối cùng sẽ dừng cả swarm. Đây là chủ ý: dừng an toàn hơn chạy tiếp mà không ai nhìn.
   - Issue do `GITHUB_TOKEN` mở không chạy workflow nào. Swarm nhận các issue này khi nó tự quét danh sách issue.
+  - Rủi ro còn lại: workflow chạy trên `pull_request` dùng file workflow của chính PR. Ai push được nhánh trong repo, kể cả App của swarm, có thể sửa workflow trong PR để đọc secret, trước khi có ai duyệt. CODEOWNERS chỉ chặn việc merge, không chặn việc chạy. Giảm rủi ro: chỉ App của swarm và owner có quyền ghi; secret là khóa có hạn mức chi phí. Hướng sửa sau này: chuyển các job cần secret sang `pull_request_target`, để file workflow luôn lấy từ default branch.
 - *Rollback*:
   - Tắt duyệt file cổng: tắt "Require review from Code Owners" trong ruleset.
   - Tắt escalation và gardener: disable workflow `escalation` và `gardener` trong tab Actions. Bỏ trường `escalation` khỏi verdict bằng một PR.

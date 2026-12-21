@@ -147,7 +147,7 @@ def git(*args):
 
 def check_range(base, head):
     problems = []
-    changed = [f for f in git("diff", "--name-only", f"{base}...{head}").splitlines() if f]
+    changed = [f for f in git("diff", "--name-only", "--no-renames", f"{base}...{head}").splitlines() if f]
     docs_changed = [f for f in changed if f.endswith(".md") and f != "CHANGELOG.md"]
     if docs_changed and "CHANGELOG.md" not in changed:
         problems.append("documentation changed but CHANGELOG.md did not")
@@ -214,11 +214,34 @@ def check_breaker(ref, config, base, head):
         own = git("log", "--no-merges", "--format=%s", f"{base}..{head}").splitlines()
         if own and all(subject.startswith('Revert "') for subject in own):
             return []
+        if is_reset_only(base, head):
+            return []
     return [
         f"circuit breaker open: {reverts} reverts in the last {len(subjects)} merges of {ref} "
         f"(limit {limit}). Only revert pull requests merge until the owner sets breaker.resetAfter "
         "in .github/swarm.json (ADR-45)"
     ]
+
+
+def is_reset_only(base, head):
+    """True when the pull request only changes breaker.resetAfter in .github/swarm.json.
+
+    Such a pull request still needs the owner's approval through CODEOWNERS.
+    """
+    path = ".github/swarm.json"
+    changed = [f for f in git("diff", "--name-only", "--no-renames", f"{base}...{head}").splitlines() if f]
+    if changed != [path]:
+        return False
+    try:
+        before = json.loads(git("show", f"{base}:{path}"))
+        after = json.loads(git("show", f"{head}:{path}"))
+    except (subprocess.CalledProcessError, ValueError):
+        return False
+    for config in (before, after):
+        if not isinstance(config.get("breaker"), dict):
+            return False
+        config["breaker"].pop("resetAfter", None)
+    return before == after
 
 
 def check_pause():

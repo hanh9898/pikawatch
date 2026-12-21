@@ -1,0 +1,48 @@
+name: pause-sync
+
+# Re-runs docs-check on every open pull request when the swarm pause may have changed
+# (ADR-45). Without this, a green docs-check from before a critical escalation would
+# stay valid on an unchanged commit and the pull request could still merge.
+# Issue events made by GITHUB_TOKEN start no workflow, so the escalate job and the
+# escalation workflow dispatch this one when they set severity:critical.
+
+on:
+  issues:
+    types: [labeled, unlabeled, closed, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+  pull-requests: read
+
+concurrency:
+  group: pause-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.issue.labels.*.name, 'escalation') ||
+      github.event.label.name == 'escalation' ||
+      startsWith(github.event.label.name, 'severity:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-run docs-check on open pull requests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${REPO}/pulls?state=open&per_page=100" --jq '.[].head.sha' |
+          while read -r sha; do
+            id=$(gh api "repos/${REPO}/actions/workflows/docs-check.yml/runs?head_sha=${sha}&per_page=1" --jq '.workflow_runs[0].id // empty')
+            [ -n "$id" ] || continue
+            if gh api -X POST "repos/${REPO}/actions/runs/${id}/rerun" >/dev/null 2>&1; then
+              echo "Re-ran docs-check run ${id} for ${sha}"
+            else
+              echo "Could not re-run ${id} for ${sha}; it may still be running and will read the current pause"
+            fi
+          done

@@ -6,7 +6,7 @@ Guidance for agents editing this repository. When pikawatch reviews its own pull
 
 Documentation only. The 0.0.1 prototype code was removed on 2026-12-18 and stays in git history at commit `f7b9289`. Do not add code here.
 
-Exception: `.github/workflows/claude-review.yml` and `.github/workflows/claude.yml` run Claude Code Action to review pull requests and answer `@claude` mentions, until pikawatch can review itself. `.github/workflows/docs-check.yml`, `.github/workflows/cross-engine.yml` and `scripts/check_docs.py` are the machine gates of [ADR-44](docs/adr/0044-autonomous-repo-process.md). `.github/workflows/escalation.yml`, `.github/workflows/gardener.yml` and `.github/swarm.json` run escalation, the drift scan and the circuit breaker of [ADR-45](docs/adr/0045-swarm-human-role-and-escalation.md). All of these are CI configuration and checks, not product code.
+Exception: `.github/workflows/claude-review.yml` and `.github/workflows/claude.yml` run Claude Code Action to review pull requests and answer `@claude` mentions, until pikawatch can review itself. `.github/workflows/docs-check.yml`, `.github/workflows/cross-engine.yml` and `scripts/check_docs.py` are the machine gates of [ADR-44](docs/adr/0044-autonomous-repo-process.md). `.github/workflows/escalation.yml`, `.github/workflows/pause-sync.yml`, `.github/workflows/gardener.yml` and `.github/swarm.json` run escalation, the drift scan and the circuit breaker of [ADR-45](docs/adr/0045-swarm-human-role-and-escalation.md). All of these are CI configuration and checks, not product code.
 
 Agents develop this repository without a human in the loop. Gates replace human review; see [CONTRIBUTING.md](CONTRIBUTING.md).
 

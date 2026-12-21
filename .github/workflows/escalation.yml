@@ -12,6 +12,7 @@ on:
 permissions:
   contents: read
   issues: write
+  actions: write
 
 jobs:
   reraise:
@@ -48,4 +49,8 @@ jobs:
             mention=""; [ -z "$owner" ] || mention="@${owner} "
             gh api "repos/${REPO}/issues/${number}/comments" -f body="${mention}Nobody acknowledged this escalation for ${hours} hours, so it is now ${next}. Add the ack label to stop raising it. An open severity:critical escalation pauses every merge until it is closed (ADR-45)." >/dev/null
             echo "#${number}: ${severity} -> ${next}"
+            # A critical escalation pauses merges: re-run docs-check on open pull requests.
+            if [ "$next" = severity:critical ]; then
+              gh api -X POST "repos/${REPO}/actions/workflows/pause-sync.yml/dispatches" -f ref="$DEFAULT_BRANCH" >/dev/null || echo "Could not dispatch pause-sync"
+            fi
           done
