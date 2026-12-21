@@ -17,8 +17,8 @@
 
 ## Chế độ chạy và vỏ
 
-- **Chế độ chạy** (`app/run-mode`): `local | watch | ci | webhook`, dò theo biến môi trường của CI và theo lệnh khởi động. `watch` chạy nền trên máy người vận hành, theo dõi MR được giao, quyết định như `local` ([ADR-12](../adr/0012-run-modes-and-agent-engines-in-0-1.md)).
-- **Credential của engine**: API key hoặc OAuth thuê bao, giữ trong `auth.json`. Mẫu `ci` và `webhook` mặc định dùng API key ([ADR-12](../adr/0012-run-modes-and-agent-engines-in-0-1.md)). Quyết định: dò hộp (không có thì `publish: draft`), cho phép `--rules` (chỉ `local`), cho phép tắt marker (không ở `ci`).
+- **Chế độ chạy** (`app/run-mode`): `local | watch | ci | webhook`, dò theo biến môi trường của CI và theo lệnh khởi động. Quyết định: dò hộp (không có thì `publish: draft`), cho phép `--rules` (chỉ `local`), cho phép tắt marker (không ở `ci`). `watch` chạy nền trên máy người vận hành, theo dõi MR được giao, quyết định như `local` ([ADR-12](../adr/0012-run-modes-and-agent-engines-in-0-1.md)).
+- **Credential của engine**: API key hoặc OAuth thuê bao, giữ trong `auth.json`. Mẫu `ci` và `webhook` mặc định dùng API key ([ADR-12](../adr/0012-run-modes-and-agent-engines-in-0-1.md)).
 - **Thử luật cục bộ**: `--rules <tệp>` bọc bên đọc forge để `defaultBranchFile` trả về tệp cục bộ. Không sửa lõi.
 - **Tuần tự theo MR**: webhook xếp hàng theo khóa `repo#mr` trong tiến trình; mẫu GitLab CI dùng `resource_group`, mẫu GitHub Actions dùng `concurrency` theo số PR.
 - **Ngưỡng diff**: `settings.maxDiffLines`; vượt thì adapter Engine trả rỗng và vỏ báo một dòng.
