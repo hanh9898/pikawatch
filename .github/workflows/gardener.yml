@@ -1,0 +1,70 @@
+name: gardener
+
+# Scheduled drift scan (ADR-45). The agent only reads the default branch and returns
+# findings; a shell step files them as one issue that swarm agents pick up like any task.
+# Not a required check.
+
+on:
+  schedule:
+    - cron: "41 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      result: ${{ steps.scan.outputs.structured_output }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - id: scan
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            You are the gardener for this documentation repository. Read AGENTS.md first.
+            Look for drift and decay, not style:
+            - text that contradicts a coded item in docs/strategy/macro.md or a later ADR;
+            - a fact defined in a second place (I9);
+            - numbers without a measurement or a "target" label;
+            - descriptions of removed code as present;
+            - plans in docs/plans/active/ whose steps are all done, or that no longer match an ADR.
+            Do not edit files. Return each finding with the file, the quoted text and the fix you propose.
+            Return an empty list when there is nothing real to report.
+          claude_args: >-
+            --allowedTools "Read,Glob,Grep,Bash(git log:*),Bash(git show:*)"
+            --json-schema '{"type":"object","properties":{"findings":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"quote":{"type":"string"},"fix":{"type":"string"},"codes":{"type":"string"}},"required":["file","fix"]}}},"required":["findings"]}'
+
+  file:
+    needs: scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: File findings as one issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RESULT: ${{ needs.scan.outputs.result }}
+        run: |
+          set -euo pipefail
+          out="${RESULT:-}"; [ -n "$out" ] || { echo "No output from the scan"; exit 1; }
+          count=$(printf '%s' "$out" | jq '.findings | length')
+          [ "$count" -gt 0 ] || { echo "Nothing to report"; exit 0; }
+          body=$(printf '%s' "$out" | jq -r '.findings | map("- [ ] `\(.file)`: \(.fix)" + (if .quote then "\n  > \(.quote)" else "" end) + (if .codes then " (Serves: \(.codes))" else "" end)) | join("\n")')
+          gh api "repos/${REPO}/labels" -f name=gardening -f color=0e8a16 >/dev/null 2>&1 || true
+          existing=$(gh api "repos/${REPO}/issues?state=open&labels=gardening&per_page=1" --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh api "repos/${REPO}/issues/${existing}/comments" -f body="New gardener findings (ADR-45):"$'\n\n'"${body}" >/dev/null
+            echo "Updated #${existing}"
+          else
+            gh api "repos/${REPO}/issues" -f title="Gardener: drift findings" -f body="Findings from the scheduled drift scan (ADR-45). Swarm agents claim this issue like any task."$'\n\n'"${body}" -f "labels[]=gardening" --jq '"Opened #\(.number)"'
+          fi

@@ -40,19 +40,54 @@ A pull request merges by itself when all required checks pass and the branch is 
 
 | Check | Workflow | What it checks |
 |---|---|---|
-| `docs-check` | `.github/workflows/docs-check.yml` | Links and anchors, even tables, a Rollback label in ADR-42 and later, a `CHANGELOG.md` line when docs change, trailers on every commit, a `Serves:` line. Runs the checker from the default branch |
+| `docs-check` | `.github/workflows/docs-check.yml` | Links and anchors, even tables, a Rollback label in ADR-42 and later, a `CHANGELOG.md` line when docs change, trailers on every commit, a `Serves:` line, plan steps only marked done, `AGENTS.md` length. Fails while the circuit breaker or a critical escalation is open. Runs the checker and `.github/swarm.json` from the default branch |
 | `review` | `.github/workflows/claude-review.yml` | A review agent reads `AGENTS.md` from the default branch, including the Macro check, and returns `pass` or `block` |
 | `cross-engine` | `.github/workflows/cross-engine.yml` | When a pull request touches `docs/strategy/macro.md`, `docs/adr/`, `AGENTS.md`, `CONTRIBUTING.md`, `.github/` or `scripts/`, a second engine from another provider must also return `pass`. Missing secrets fail closed |
 
 A change to a coded item or a stabilization report merges only when `review` and `cross-engine` both pass. It still needs a new ADR.
 
+Gate files (`.github/`, `scripts/`, `AGENTS.md`, `CLAUDE.md`) also need the owner's approval through `CODEOWNERS` ([ADR-45](docs/adr/0045-swarm-human-role-and-escalation.md)). The swarm cannot loosen its own gates.
+
 Open pull requests as ready for review, not as drafts, and turn on auto-merge. Fork pull requests get no secrets, so their checks fail and they wait for the owner.
+
+### Where the owner stands
+
+The owner does not review every change. The owner:
+- approves pull requests that touch gate files;
+- answers escalation issues;
+- reopens the circuit breaker;
+- handles fork pull requests.
+
+Agents push and open pull requests as the owner's GitHub App, not as the owner's account. GitHub does not let the author of a pull request approve it, so this keeps the owner's approval meaningful.
+
+### Escalation and the circuit breaker
+
+| Kind | When | Starts at |
+|---|---|---|
+| `emergency` | Signs of prompt injection, or a change that would weaken a gate | `severity:critical` |
+| `decision` | A coded item could change in more than one valid direction | `severity:high` |
+| `blocked` | The same pull request was blocked several times in a row (`escalation.maxConsecutiveBlocks`) | `severity:medium` |
+
+- The `escalate` job in `claude-review.yml` opens these issues from the review verdict. Agents may also open them.
+- The `escalation` workflow raises an issue one level when nobody adds the `ack` label within `escalation.reraiseAfterHours`.
+- While any `severity:critical` escalation is open, `docs-check` fails and nothing merges. Close the issue to resume.
+- The circuit breaker counts `Revert "` commits in the last `breaker.window` merges. At `breaker.maxReverts`, only revert pull requests merge until the owner sets `breaker.resetAfter` to a commit SHA.
+- The thresholds live in `.github/swarm.json` and are targets, to be tuned from measurements.
+
+### Plans and drift
+
+- Work that needs several pull requests gets a plan in [docs/plans/](docs/plans/README.md).
+- The `gardener` workflow scans the default branch for drift every week and files what it finds as an issue labelled `gardening`.
 
 ### One-time repository settings
 
 The owner sets these once; files cannot:
 - allow auto-merge;
-- protect the default branch with the required checks `docs-check`, `review` and `cross-engine`, and require branches to be up to date;
+- add a ruleset on the default branch:
+  - required checks `docs-check`, `review` and `cross-engine`;
+  - branches must be up to date;
+  - pull requests required, with 0 approvals and "Require review from Code Owners" on;
+- create a GitHub App for the agents, install it on this repository, and run the swarm with its token;
 - add the secret `SECOND_ENGINE_API_KEY` and the variable `SECOND_ENGINE_MODEL` (a Pi model as `provider/id`, from a provider other than Anthropic).
 
 ## Outside contributors

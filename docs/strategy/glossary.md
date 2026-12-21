@@ -105,6 +105,10 @@
 | Autonomy | Chế độ Pikawatch tự push, approve, merge mà không cần người, chỉ sau khi mọi cổng máy xanh. Mặc định tắt [ADR-43](../adr/0043-autonomy-mode.md) | — |
 | Cổng máy (machine gate) | Một kiểm tra tự động thay cho bước duyệt của người. Thiếu hay lỗi một cổng thì dừng ở đề xuất (fail closed) ([ADR-43](../adr/0043-autonomy-mode.md), [ADR-44](../adr/0044-autonomous-repo-process.md)) | — |
 | Trailer nguồn gốc | Dòng cuối commit ghi agent nào viết và trong session nào (`Co-Authored-By`, `Agent-Session` hoặc trailer của engine). Thay DCO cho commit do agent viết [ADR-44](../adr/0044-autonomous-repo-process.md) | Git trailer |
+| File cổng | File định nghĩa các cổng máy của repo này: `.github/`, `scripts/`, `AGENTS.md`, `CLAUDE.md`. PR chạm chúng cần owner duyệt qua `CODEOWNERS` ([ADR-45](../adr/0045-swarm-human-role-and-escalation.md)) | GitHub CODEOWNERS |
+| Escalation | Issue có nhãn `escalation` và nhãn `severity:` mà swarm mở cho owner. Ba loại: `emergency`, `decision`, `blocked`. Không ai nhận thì tự nâng mức; mức `critical` dừng mọi merge ([ADR-45](../adr/0045-swarm-human-role-and-escalation.md)) | Gas Town escalation |
+| Circuit breaker | Cổng tự dừng merge khi số revert gần đây đạt ngưỡng; owner mở lại ([ADR-45](../adr/0045-swarm-human-role-and-escalation.md)) | Rust LLM policy |
+| Kế hoạch (exec plan) | Thư mục trong `docs/plans/` ghi mục tiêu, nhật ký quyết định và `steps.json` cho việc nhiều PR ([ADR-45](../adr/0045-swarm-human-role-and-escalation.md)) | OpenAI exec-plans |
 | Tham chiếu session | Id hoặc path của session engine, ghi trong log để operator mở lại ([ADR-30](../adr/0030-engine-session-in-log.md)) | — |
 | Milestone | Mốc phát triển 0.1, 0.2, 0.3. Mỗi milestone chỉ đóng khi đạt các threshold đặt trước | — |
 | Adoption gate | Cửa đo có người dùng thật hay không. Có 3 gate, qua theo thứ tự: operator dùng trên mọi MR, đồng nghiệp tự cài, người ngoài dùng | — |

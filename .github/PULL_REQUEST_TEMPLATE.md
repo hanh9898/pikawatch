@@ -4,6 +4,8 @@
 
 Serves: <!-- codes from docs/strategy/macro.md, for example P3, I13 -->
 
+Closes #<!-- issue number, if any -->
+
 - Does it touch the core (C1–C5) or change a coded item? If yes, which ADR comes with it?
 - Does every new part pass the deletion test (`docs/reference/architecture.md#deletion-test`)?
 - New feature: is it behind `features.<name>` at `experimental`? How is it turned off, and how is what it wrote to the forge undone?

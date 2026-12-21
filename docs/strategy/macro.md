@@ -500,7 +500,7 @@ Mỗi dòng gom một nhóm nguyên lý ở trên thành thứ máy hoặc revie
 | I11 | Code của MR chỉ chạy trong sandbox, và chỉ khi `authorCanPush` | P4, T1 ([ADR-28](../adr/0028-steward-author-filter.md), [ADR-29](../adr/0029-verify-by-running-commands.md)) | Ca Tier 0 với MR từ fork | Có code |
 | I12 | Không có memory ẩn: trạng thái nằm trong file đọc được (log, `AGENTS.md`, marker trên forge). Luật chỉ đổi qua merge vào default branch, do người hoặc qua cổng `autonomy.rules: gated` [ADR-43](../adr/0043-autonomy-mode.md) | D7, N5, N6 | Review bot | Ngay |
 | I13 | Tính năng mới vào ở stage `experimental`, tắt mặc định; lên `stable` cần stabilization report có số đo và rollback | T2, T4 ([ADR-42](../adr/0042-feature-stages-and-rollback.md)) | Review bot | Ngay |
-| I14 | Hành động autonomy (push, approve, merge, đổi luật) chỉ xảy ra khi mọi cổng máy xanh, gồm phản biện của một engine khác; thiếu hay lỗi một cổng thì dừng ở đề xuất | T1, T5 ([ADR-43](../adr/0043-autonomy-mode.md), [ADR-44](../adr/0044-autonomous-repo-process.md)) | Ca Tier 0 không có engine thứ hai; required check của repo này | Có code; repo này: ngay |
+| I14 | Hành động autonomy (push, approve, merge, đổi luật) chỉ xảy ra khi mọi cổng máy xanh, gồm phản biện của một engine khác; thiếu hay lỗi một cổng thì dừng ở đề xuất. Ở repo này, đổi chính các cổng (`.github/`, `scripts/`, `AGENTS.md`) cần owner duyệt | T1, T5 ([ADR-43](../adr/0043-autonomy-mode.md), [ADR-44](../adr/0044-autonomous-repo-process.md), [ADR-45](../adr/0045-swarm-human-role-and-escalation.md)) | Ca Tier 0 không có engine thứ hai; required check của repo này | Có code; repo này: ngay |
 
 ### Kiến trúc (tóm tắt)
 

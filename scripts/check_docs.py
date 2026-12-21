@@ -1,23 +1,32 @@
 #!/usr/bin/env python3
-"""Machine gate for this documentation repository (ADR-44).
+"""Machine gate for this documentation repository (ADR-44, ADR-45).
 
 Checks:
 - relative links and anchors in Markdown files resolve;
 - Markdown tables have the same number of columns on every row;
 - ADRs numbered 42 or later carry a Rollback label (ADR-42);
+- AGENTS.md stays a short map (agentsMaxLines in the swarm config);
+- plans in docs/plans/completed/ have every step done;
 with --base and --head, also:
 - CHANGELOG.md changes when documentation changes;
 - every commit carries a human Signed-off-by or agent provenance trailers;
+- plan steps (steps.json) are never removed or reworded, only marked done;
+with --breaker REF, also:
+- the circuit breaker: too many reverts in the last merges of REF stop new merges;
+with --pause-check, also:
+- an open escalation labelled severity:critical pauses every merge;
 with the PR_BODY environment variable set, also:
 - the pull request description names the codes it serves (a "Serves:" line).
 
 Standard library only. Exit code 1 when any check fails.
 """
 import argparse
+import json
 import os
 import re
 import subprocess
 import sys
+import urllib.request
 
 
 def slug(heading):
@@ -60,8 +69,20 @@ def table_columns(row):
     return row.strip().strip("|").count("|") + 1
 
 
-def check_files(root):
+def check_files(root, config):
     problems = []
+    agents = os.path.join(root, "AGENTS.md")
+    limit = config.get("agentsMaxLines")
+    if limit and os.path.exists(agents):
+        with open(agents, encoding="utf-8") as handle:
+            count = sum(1 for _ in handle)
+        if count > limit:
+            problems.append(f"AGENTS.md has {count} lines; keep it a map of at most {limit} (ADR-45)")
+    completed = os.path.join(root, "docs", "plans", "completed")
+    for plan, steps in plan_steps(completed).items():
+        open_steps = [step.get("id") for step in steps if not step.get("done")]
+        if open_steps:
+            problems.append(f"completed plan {plan} has open steps: {', '.join(map(str, open_steps))}")
     files = markdown_files(root)
     anchors = collect_anchors(files)
     for path in files:
@@ -100,6 +121,26 @@ def check_files(root):
     return problems
 
 
+def load_steps(text, where):
+    data = json.loads(text)
+    steps = data.get("steps") if isinstance(data, dict) else None
+    if not isinstance(steps, list):
+        raise ValueError(f"{where}: expected an object with a 'steps' list")
+    return steps
+
+
+def plan_steps(directory):
+    found = {}
+    if not os.path.isdir(directory):
+        return found
+    for name in sorted(os.listdir(directory)):
+        path = os.path.join(directory, name, "steps.json")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as handle:
+                found[name] = load_steps(handle.read(), path)
+    return found
+
+
 def git(*args):
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
@@ -110,6 +151,7 @@ def check_range(base, head):
     docs_changed = [f for f in changed if f.endswith(".md") and f != "CHANGELOG.md"]
     if docs_changed and "CHANGELOG.md" not in changed:
         problems.append("documentation changed but CHANGELOG.md did not")
+    problems += check_plan_steps(base, head)
     shas = git("rev-list", "--no-merges", f"{base}..{head}").split()
     for sha in shas:
         message = git("log", "-1", "--format=%B", sha)
@@ -125,6 +167,81 @@ def check_range(base, head):
     return problems
 
 
+def plans_at(ref):
+    plans = {}
+    listing = git("ls-tree", "-r", "--name-only", ref, "--", "docs/plans")
+    for path in listing.splitlines():
+        match = re.match(r"^docs/plans/(active|completed)/([^/]+)/steps\.json$", path)
+        if match:
+            plans[match.group(2)] = (path, load_steps(git("show", f"{ref}:{path}"), f"{ref}:{path}"))
+    return plans
+
+
+def check_plan_steps(base, head):
+    problems = []
+    before, after = plans_at(base), plans_at(head)
+    for plan, (path, old_steps) in before.items():
+        if plan not in after:
+            problems.append(f"plan {plan} was removed; move it to docs/plans/completed/ instead")
+            continue
+        new = {step.get("id"): step for step in after[plan][1]}
+        for step in old_steps:
+            current = new.get(step.get("id"))
+            if current is None:
+                problems.append(f"plan {plan}: step {step.get('id')} was removed")
+            elif {k: v for k, v in current.items() if k != "done"} != {k: v for k, v in step.items() if k != "done"}:
+                problems.append(f"plan {plan}: step {step.get('id')} was reworded; only 'done' may change")
+            elif step.get("done") and not current.get("done"):
+                problems.append(f"plan {plan}: step {step.get('id')} went from done back to open")
+    return problems
+
+
+def check_breaker(ref, config, base, head):
+    breaker = config.get("breaker") or {}
+    window, limit = breaker.get("window"), breaker.get("maxReverts")
+    if not window or not limit:
+        return []
+    subjects = []
+    for line in git("log", "--first-parent", f"-n{window}", "--format=%H %s", ref).splitlines():
+        sha, _, subject = line.partition(" ")
+        if breaker.get("resetAfter") and sha.startswith(breaker["resetAfter"]):
+            break
+        subjects.append(subject)
+    reverts = sum(1 for subject in subjects if subject.startswith('Revert "'))
+    if reverts < limit:
+        return []
+    if base and head:
+        own = git("log", "--no-merges", "--format=%s", f"{base}..{head}").splitlines()
+        if own and all(subject.startswith('Revert "') for subject in own):
+            return []
+    return [
+        f"circuit breaker open: {reverts} reverts in the last {len(subjects)} merges of {ref} "
+        f"(limit {limit}). Only revert pull requests merge until the owner sets breaker.resetAfter "
+        "in .github/swarm.json (ADR-45)"
+    ]
+
+
+def check_pause():
+    token = os.environ.get("GITHUB_TOKEN")
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not token or not repo:
+        return ["--pause-check needs GITHUB_TOKEN and GITHUB_REPOSITORY; failing closed"]
+    api = os.environ.get("GITHUB_API_URL", "https://api.github.com")
+    request = urllib.request.Request(
+        f"{api}/repos/{repo}/issues?state=open&labels=escalation,severity:critical&per_page=10",
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            issues = json.load(response)
+    except Exception as error:  # fail closed on any API error
+        return [f"could not read escalations ({error}); failing closed"]
+    numbers = [f"#{issue['number']}" for issue in issues if "pull_request" not in issue]
+    if numbers:
+        return [f"swarm paused: open critical escalation {', '.join(numbers)}. The owner closes it to resume (ADR-45)"]
+    return []
+
+
 def check_body(body):
     if re.search(r"^[\s>*_-]*Serves[*_]*\s*:[*_]*\s*\S", body, re.M | re.I):
         return []
@@ -136,10 +253,22 @@ def main():
     parser.add_argument("--root", default=".")
     parser.add_argument("--base")
     parser.add_argument("--head")
+    parser.add_argument("--config", help="swarm config; defaults to .github/swarm.json under --root")
+    parser.add_argument("--breaker", metavar="REF", help="branch whose recent merges feed the circuit breaker")
+    parser.add_argument("--pause-check", action="store_true", help="fail while a critical escalation is open")
     args = parser.parse_args()
-    problems = check_files(args.root)
+    config_path = args.config or os.path.join(args.root, ".github", "swarm.json")
+    config = {}
+    if os.path.exists(config_path):
+        with open(config_path, encoding="utf-8") as handle:
+            config = json.load(handle)
+    problems = check_files(args.root, config)
     if args.base and args.head:
         problems += check_range(args.base, args.head)
+    if args.breaker:
+        problems += check_breaker(args.breaker, config, args.base, args.head)
+    if args.pause_check:
+        problems += check_pause()
     body = os.environ.get("PR_BODY")
     if body is not None:
         problems += check_body(body)

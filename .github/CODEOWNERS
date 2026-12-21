@@ -1,1 +1,7 @@
-* @hanh9898
+# Gate files: a pull request that changes them needs the owner's approval
+# (ADR-45, with the ruleset option "Require review from Code Owners").
+# Intent files (macro.md, ADRs, CONTRIBUTING.md) are gated by review and cross-engine instead.
+/.github/ @hanh9898
+/scripts/ @hanh9898
+/AGENTS.md @hanh9898
+/CLAUDE.md @hanh9898
