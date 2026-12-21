@@ -6,6 +6,8 @@ Guidance for agents editing this repository. When pikawatch reviews its own pull
 
 Documentation only. The 0.0.1 prototype code was removed on 2026-12-18 and stays in git history at commit `f7b9289`. Do not add code here.
 
+Exception: `.github/workflows/claude-review.yml` and `.github/workflows/claude.yml` run Claude Code Action to review pull requests and answer `@claude` mentions, until pikawatch can review itself. They are CI configuration, not product code.
+
 ## Rules
 
 - Vietnamese for `docs/strategy/`, `docs/reference/` and `docs/adr/`; English for root docs and `docs/index.md`.

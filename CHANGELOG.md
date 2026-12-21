@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - ADR-12: four run modes (`local`, `watch`, `ci`, `webhook`), coding agents as engines, and API key or OAuth credentials in 0.1.
 - `macro.md`: adoption gates (owner on every MR, colleagues self-install, outside users).
 - GitHub workflows for Claude Code Action: an automatic review of each non-draft pull request against `AGENTS.md` on the default branch, and replies to `@claude` mentions. Both need the `CLAUDE_CODE_OAUTH_TOKEN` repository secret. Actions are pinned to commit SHAs, and the review job runs with the workflow token, limited by its `permissions` block.
+- `AGENTS.md`: an exception allowing the two Claude Code Action workflows in this documentation-only repository.
 
 ### Changed
 
