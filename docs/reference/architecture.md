@@ -30,7 +30,7 @@ Ranh giới cưỡng chế bằng ba thứ: subpath export trong `package.json`;
 
 Extension của người ngoài dùng đúng giao diện `Hook` như bản đóng sẵn: khai báo trong cấu hình, trỏ tới một gói, không phải fork lõi. Hook chạy trong tiến trình lõi, nên extension có quyền ngang lõi: nó đọc được diff, cầm được token và gọi forge trực tiếp được. Không có sandbox cho extension ở mốc nào, giống Pi (R17). Vì vậy danh sách động từ đóng là kỷ luật thiết kế, không phải ranh giới an toàn ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). Cách kiểm soát:
 - Chỉ người vận hành cài extension, và ghim phiên bản. Không bao giờ nạp extension từ repo đang được review (R7).
-- Token của lõi có phạm vi hẹp nhất, nên extension xấu chỉ làm được điều token cho phép (R3'').
+- Extension làm được mọi điều token cho phép. Phạm vi token do người vận hành chọn (R3'').
 - Hướng dẫn cài nói rõ cả hai điều trên.
 
 ## Phép thử xóa

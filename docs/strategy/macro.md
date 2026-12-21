@@ -12,7 +12,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
   4. Luật "không có bằng chứng thì không đăng".
   5. Hợp đồng Finding.
 - **Phép thử lõi**: xóa hết extension có sẵn mà vẫn giữ 3 bất biến — không đăng thiếu bằng chứng, không đăng sai head, sự kiện gửi lặp hay đến muộn không ghi thêm ([ADR-22](../adr/0022-core-test-and-marker.md)). Số dòng là hệ quả, không phải mục tiêu.
-- **An toàn nằm ở hộp ngoài và ở phạm vi token**: engine chạy dưới user, container hoặc sandbox riêng, không có token, không gọi mạng tới forge. Token của lõi chỉ có quyền thấp nhất đủ dùng.
+- **An toàn nằm ở hộp ngoài**: engine chạy dưới user, container hoặc sandbox riêng, không có token, không gọi mạng tới forge.
 - **Mọi thứ khác là extension**, gồm Verify, dedupe, cap, danh tính, Steward, gate và bộ ngắt. Extension có sẵn trong gói và thay được (R6). Extension là mã được tin như chính bản cài: chỉ người vận hành cài, không bao giờ nạp từ repo được review ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). Cấu hình chỉ chứa dữ liệu; muốn hành vi khác thì thay extension ([ADR-13](../adr/0013-config-is-data.md)).
 - **Injection ở mức nội dung nằm ngoài ranh giới bảo đảm, giống Pi** ([ADR-8](../adr/0008-injection-content-out-of-scope.md)). Sản phẩm giới hạn thiệt hại thay vì hứa chặn: hộp ngoài, lõi không có động từ approve, chế độ nháp mặc định cho tài khoản cá nhân, gate không xanh chỉ vì LLM im lặng.
 - **Quy ước của tài liệu này**:
@@ -105,7 +105,7 @@ Cách giải: **không xây agent, xây bộ điều phối MR**.
 - Bộ điều phối liên tục đưa MR về trạng thái mong muốn: đã review đúng head, comment cũ đã đóng, đã qua gate nếu đội bật gate. Nó làm việc này bằng cách giao job cho engine rồi chỉ đăng phần chênh lệch. Đây là cùng ý tưởng với controller trong Kubernetes ([glossary](glossary.md)).
 - Vòng lặp agent là hàng hóa, nên dùng lại engine có sẵn.
 - Phần tự xây chỉ gồm thứ engine không có: trạng thái MR theo head, hợp đồng Finding, luật bằng chứng và một bên ghi forge.
-- An toàn không nằm trong code của lõi mà ở **hộp ngoài** và **phạm vi token**: engine không có token và không có đường mạng tới forge; token của lõi chỉ có quyền thấp nhất đủ dùng. Chỉ cho engine env rỗng là không đủ: cùng user thì engine vẫn lấy được token và ghi thẳng lên forge. Vì vậy hộp ngoài phải là user, container hoặc sandbox riêng.
+- An toàn không nằm trong code của lõi mà ở **hộp ngoài**: engine không có token và không có đường mạng tới forge. Chỉ cho engine env rỗng là không đủ: cùng user thì engine vẫn lấy được token và ghi thẳng lên forge. Vì vậy hộp ngoài phải là user, container hoặc sandbox riêng.
 
 ### Diagnosis (3 lực kéo đang làm hỏng các giải pháp hiện tại)
 
@@ -134,7 +134,7 @@ Cách giải: **không xây agent, xây bộ điều phối MR**.
 4. **An toàn ở hộp ngoài, không ở code.**
    - Engine chạy trong hộp riêng, không có token và không có mạng tới forge.
    - Lõi không có động từ approve, merge hay push, nên không cần mã "cấm".
-   - Thiệt hại giới hạn bằng credential (R3''): token của lõi có phạm vi hẹp nhất mà forge và loại tài khoản cho phép, với quyền thấp nhất đủ để comment, đóng thread và đặt trạng thái ([ADR-20](../adr/0020-extensions-are-trusted-code.md)).
+   - Phạm vi token do người vận hành chọn, giống Pi để người triển khai tự giới hạn credential (R3''). Tài liệu nói rõ hệ quả và chỉ cách thu hẹp ([ADR-20](../adr/0020-extensions-are-trusted-code.md)).
    - Thời gian chạy và số lần khởi động lại do tiến trình bọc ngoài giới hạn.
    - Chỉ kiểm dữ liệu ở biên tin cậy: đầu ra của engine và tệp cấu hình. Bên trong lõi tin kiểu, không viết mã phòng thủ (R11).
    - Luật của vỏ suy từ hai mức tin cậy: người vận hành tự gọi, hoặc sự kiện từ bên ngoài ([ADR-15](../adr/0015-two-trust-levels.md)). Ở `ci`, người đẩy được nhánh nguồn điều khiển pipeline, nên luật của vỏ chỉ chặn nội dung diff; tác giả không được tin thì dùng `webhook` ([ADR-24](../adr/0024-ci-mode-boundary.md)).
@@ -220,7 +220,7 @@ Mỗi đánh đổi kèm **cách bù đơn giản nhất**. Cách bù ưu tiên 
 | Đóng băng Finding trước 1.0, không phải ở 0.1 | Extension viết cho 0.x có thể gãy khi Finding đổi | Mỗi lần đổi có ADR, tăng phiên bản schema và kèm ghi chú nâng cấp ([ADR-19](../adr/0019-wider-finding-freeze-before-1-0.md)). Khóa `ext` khuyến nghị (mức độ, mã luật…) công bố như quy ước. |
 | Chỉ nạp luật từ nhánh mặc định | Thử luật mới ngay trên nhánh MR | Thử luật cục bộ: một cờ riêng, chỉ ở mức người vận hành. Vỏ từ chối cờ này với sự kiện bên ngoài ([ADR-10](../adr/0010-local-rules-bypass.md), [ADR-15](../adr/0015-two-trust-levels.md)). |
 | Lõi không đẩy commit | Steward không tự đưa MR về trạng thái xanh; người phải áp dụng | Đề xuất bấm áp dụng được ngay trên forge. Ở máy người vận hành, Patch được áp sẵn vào worktree ([ADR-21](../adr/0021-no-push-verb.md)). |
-| Extension là mã được tin | Extension xấu làm được mọi điều token cho phép | Token phạm vi hẹp nhất; chỉ cài từ nguồn tin được và ghim phiên bản ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). |
+| Extension là mã được tin | Extension xấu làm được mọi điều token cho phép | Chỉ cài từ nguồn tin được và ghim phiên bản. Ai muốn giới hạn thêm thì dùng token hẹp; hướng dẫn cài chỉ cách ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). |
 | `ci` chạy trong pipeline của repo | Người đẩy được nhánh nguồn sửa được pipeline, kể cả cách gọi Pikawatch và biến chứa token | Mẫu `ci` chỉ dùng khi mọi người đẩy được nhánh đều được tin; tác giả không được tin thì dùng `webhook` ([ADR-24](../adr/0024-ci-mode-boundary.md)). |
 | `ci` và `webhook` cần quyền cao hơn `Developer` | Kỹ sư chỉ có `Developer` không tự bật được hai chế độ này | `local` và `watch` chạy với quyền `Developer` trên cùng lõi ([micro.md](micro.md#chế-độ-chạy-và-vỏ)). |
 | Bốn chế độ chạy và nhiều engine ở 0.1 | Nhiều adapter phải bảo trì theo API của forge và engine | Mỗi port một bộ kiểm hợp đồng; chi phí tăng theo tổng, không theo tích ([ADR-17](../adr/0017-contract-tests-per-port.md)). Luật của vỏ chỉ theo hai mức tin cậy ([ADR-15](../adr/0015-two-trust-levels.md)). |

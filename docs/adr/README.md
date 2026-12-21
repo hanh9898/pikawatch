@@ -29,7 +29,7 @@ ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu ti�
 | [0017](0017-contract-tests-per-port.md) | Kiểm hợp đồng theo port (hanh chốt 21/12/2026) | thay ma trận tổ hợp của ADR-12 bằng bộ kiểm cho từng port. |
 | [0018](0018-closed-verb-list.md) | Danh sách động từ đóng (hanh chốt 21/12/2026) | `comment`, `resolve`, `status`, `push`; thêm động từ phải có ADR và số đo. |
 | [0019](0019-wider-finding-freeze-before-1-0.md) | Mở rộng Finding, đóng băng trước 1.0 (hanh chốt 21/12/2026) | thay ADR-5: thêm `range`, `scope`, bằng chứng từ tệp ở head. |
-| [0020](0020-extensions-are-trusted-code.md) | Extension là mã được tin như bản cài (hanh chốt 21/12/2026) | chỉ người vận hành cài, không nạp từ repo được review; danh sách động từ không phải ranh giới an toàn; giới hạn thiệt hại bằng phạm vi token. |
+| [0020](0020-extensions-are-trusted-code.md) | Extension là mã được tin như bản cài (hanh chốt 21/12/2026) | chỉ người vận hành cài, không nạp từ repo được review; danh sách động từ không phải ranh giới an toàn; phạm vi token do người vận hành chọn. |
 | [0021](0021-no-push-verb.md) | Bỏ động từ `push` khỏi lõi (hanh chốt 21/12/2026) | thay ADR-14 và phần `push` của ADR-11, ADR-18: còn 3 động từ; Patch là đề xuất trên forge hoặc được áp trên máy người vận hành. |
 | [0022](0022-core-test-and-marker.md) | Marker thuộc lõi; phép thử lõi giữ 3 bất biến (hanh chốt 21/12/2026) | dedupe và lỗi thời là hook mặc định; lõi không lớn thêm. |
 | [0023](0023-evidence-rule-scope.md) | Luật bằng chứng nói đúng phạm vi (hanh chốt 21/12/2026) | bổ sung ADR-19: chặn trích dẫn không có thật, không chặn nhận định sai; Finding cấp MR trích từ diff. |
