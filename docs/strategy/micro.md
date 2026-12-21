@@ -33,12 +33,14 @@
   | Tài khoản cá nhân | mặc định nháp | mặc định nháp |
   | Patch của Steward | áp vào worktree trên máy | đề xuất trên forge |
 
+  Ở `ci`, cột bên phải chỉ chặn nội dung diff. Người đẩy được nhánh nguồn sửa được pipeline, nên bỏ qua được các luật này ([ADR-24](../adr/0024-ci-mode-boundary.md)).
+
 - **Quyền trên forge theo chế độ** (tra ngày 21/12/2026):
   - `local`, `watch`: token cá nhân với quyền `Developer` là đủ.
   - `ci` trên GitLab: cần người có quyền `Maintainer` thêm biến CI/CD chứa token và credential; `Developer` không quản biến CI/CD ([GitLab Docs](https://docs.gitlab.com/user/permissions/), [issue 421795](https://gitlab.com/gitlab-org/gitlab/-/issues/421795)). Danh sách endpoint mà `CI_JOB_TOKEN` gọi được không có endpoint tạo note trên MR ([GitLab Docs](https://docs.gitlab.com/ci/jobs/fine_grained_permissions/)).
   - `ci` trên GitHub: bảng vai trò hiện tại cho quyền `Write` tạo secret của Actions ([GitHub Docs](https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization)). Tài liệu cũ hơn ghi cần quyền admin, nên phải thử lại trên tài khoản thật.
   - `webhook`: GitLab cần `Maintainer` để tạo webhook của dự án (bảng quyền bản 16.4, [archives.docs.gitlab.com](https://archives.docs.gitlab.com/16.4/ee/user/permissions.html)). GitHub cần quyền `Admin` (bảng vai trò của GitHub Enterprise Server 3.23, [docs.github.com](https://docs.github.com/enterprise-server@3.23/articles/repository-permission-levels-for-an-organization)). Cả hai cần đối chiếu với bản hiện hành.
-- **Token của lõi** ([ADR-20](../adr/0020-extensions-are-trusted-code.md)): phạm vi một dự án, quyền thấp nhất đủ để comment, đóng thread và đặt trạng thái.
+- **Token của lõi** ([ADR-20](../adr/0020-extensions-are-trusted-code.md)): phạm vi hẹp nhất forge cho phép, quyền thấp nhất đủ để comment, đóng thread và đặt trạng thái. Bot trên GitLab dùng project access token. Tài khoản cá nhân dùng token fine-grained nếu forge có; GitLab trước 19.2 thì token cá nhân rộng hơn một dự án.
 - **Nạp extension** ([ADR-20](../adr/0020-extensions-are-trusted-code.md)): chỉ từ cấu hình global của người vận hành, có ghim phiên bản. Tệp cấu hình trong repo chỉ chọn và chỉnh extension đã cài; không khai báo được gói mới.
 - **Credential của engine**: API key hoặc OAuth thuê bao, giữ trong `auth.json`.
 - **Phiên bản engine**: adapter đọc phiên bản engine khi khởi động. Phiên bản chưa qua bộ phát lại thì vỏ báo một dòng và chạy ở chế độ nháp. Image cho `ci` và `webhook` ghim phiên bản.

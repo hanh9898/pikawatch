@@ -46,7 +46,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
    - Giữ trọn chủ quyền dữ liệu và danh tính.
    - Bắt đầu từ quyền `Developer` với `local` và `watch`. `ci` và `webhook` cần người có quyền cao hơn bật một lần (chi tiết ở [micro.md](micro.md#chế-độ-chạy-và-vỏ)). Cả bốn dùng cùng lõi và cùng bộ luật.
    - Danh tính do người vận hành cấu hình: tài khoản bot hay cá nhân, có prefix, footer hay trailer hay không. Mặc định rỗng ([ADR-6](../adr/0006-identity-in-settings.md)). PR-Agent cũng đổi được danh tính (`bot_display_name`, `custom_comment_footer`, `include_generated_by_header` trong `configuration.toml`, đọc 21/12/2026).
-   - Luật lấy từ `AGENTS.md` và gói luật dùng chung, chỉ ở nhánh mặc định, nên MR sửa luật không đổi được cách bot review chính nó.
+   - Luật lấy từ `AGENTS.md` và gói luật dùng chung, chỉ ở nhánh mặc định, nên MR sửa luật không đổi được cách bot review chính nó. Ở `ci`, điều này chỉ đúng khi người đẩy được nhánh đã được tin ([ADR-24](../adr/0024-ci-mode-boundary.md)).
    - Với tài khoản cá nhân, bot mặc định để comment ở dạng nháp; bạn đọc rồi bấm gửi.
    - Lõi nhỏ, đọc hết được: 5 trách nhiệm. Mọi tính năng khác là extension thay được.
 
@@ -134,10 +134,10 @@ Cách giải: **không xây agent, xây bộ điều phối MR**.
 4. **An toàn ở hộp ngoài, không ở code.**
    - Engine chạy trong hộp riêng, không có token và không có mạng tới forge.
    - Lõi không có động từ approve, merge hay push, nên không cần mã "cấm".
-   - Thiệt hại giới hạn bằng credential (R3''): token của lõi có phạm vi một dự án, với quyền thấp nhất đủ để comment, đóng thread và đặt trạng thái.
+   - Thiệt hại giới hạn bằng credential (R3''): token của lõi có phạm vi hẹp nhất mà forge và loại tài khoản cho phép, với quyền thấp nhất đủ để comment, đóng thread và đặt trạng thái ([ADR-20](../adr/0020-extensions-are-trusted-code.md)).
    - Thời gian chạy và số lần khởi động lại do tiến trình bọc ngoài giới hạn.
    - Chỉ kiểm dữ liệu ở biên tin cậy: đầu ra của engine và tệp cấu hình. Bên trong lõi tin kiểu, không viết mã phòng thủ (R11).
-   - Luật của vỏ suy từ hai mức tin cậy: người vận hành tự gọi, hoặc sự kiện từ bên ngoài ([ADR-15](../adr/0015-two-trust-levels.md)).
+   - Luật của vỏ suy từ hai mức tin cậy: người vận hành tự gọi, hoặc sự kiện từ bên ngoài ([ADR-15](../adr/0015-two-trust-levels.md)). Ở `ci`, người đẩy được nhánh nguồn điều khiển pipeline, nên luật của vỏ chỉ chặn nội dung diff; tác giả không được tin thì dùng `webhook` ([ADR-24](../adr/0024-ci-mode-boundary.md)).
 5. **Chứng minh bằng phát lại chuỗi sự kiện MR thật**: chất lượng đo bằng tỉ lệ báo nhầm, độ ổn định qua nhiều lần chạy và số comment trùng hoặc lỗi thời, không đo bằng "task xong".
 6. **Tài liệu đi theo chủ sở hữu (R16).** Khi có mã, tài liệu tham chiếu (CLI, cấu hình, marker, nhật ký) nằm trong gói sở hữu nó. `docs/` gốc chỉ giữ chiến lược, ADR và glossary.
 
@@ -221,6 +221,7 @@ Mỗi đánh đổi kèm **cách bù đơn giản nhất**. Cách bù ưu tiên 
 | Chỉ nạp luật từ nhánh mặc định | Thử luật mới ngay trên nhánh MR | Thử luật cục bộ: một cờ riêng, chỉ ở mức người vận hành. Vỏ từ chối cờ này với sự kiện bên ngoài ([ADR-10](../adr/0010-local-rules-bypass.md), [ADR-15](../adr/0015-two-trust-levels.md)). |
 | Lõi không đẩy commit | Steward không tự đưa MR về trạng thái xanh; người phải áp dụng | Đề xuất bấm áp dụng được ngay trên forge. Ở máy người vận hành, Patch được áp sẵn vào worktree ([ADR-21](../adr/0021-no-push-verb.md)). |
 | Extension là mã được tin | Extension xấu làm được mọi điều token cho phép | Token phạm vi hẹp nhất; chỉ cài từ nguồn tin được và ghim phiên bản ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). |
+| `ci` chạy trong pipeline của repo | Người đẩy được nhánh nguồn sửa được pipeline, kể cả cách gọi Pikawatch và biến chứa token | Mẫu `ci` chỉ dùng khi mọi người đẩy được nhánh đều được tin; tác giả không được tin thì dùng `webhook` ([ADR-24](../adr/0024-ci-mode-boundary.md)). |
 | `ci` và `webhook` cần quyền cao hơn `Developer` | Kỹ sư chỉ có `Developer` không tự bật được hai chế độ này | `local` và `watch` chạy với quyền `Developer` trên cùng lõi ([micro.md](micro.md#chế-độ-chạy-và-vỏ)). |
 | Bốn chế độ chạy và nhiều engine ở 0.1 | Nhiều adapter phải bảo trì theo API của forge và engine | Mỗi port một bộ kiểm hợp đồng; chi phí tăng theo tổng, không theo tích ([ADR-17](../adr/0017-contract-tests-per-port.md)). Luật của vỏ chỉ theo hai mức tin cậy ([ADR-15](../adr/0015-two-trust-levels.md)). |
 | Cho dùng OAuth thuê bao làm credential | Có thể vướng điều khoản của hãng khi chạy trong CI hay webhook cho cả đội [chưa tra] | Mẫu `ci` và `webhook` mặc định dùng API key; OAuth chỉ khuyến nghị cho `local` và `watch` cho tới khi tra xong. |

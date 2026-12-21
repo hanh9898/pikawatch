@@ -6,7 +6,7 @@ Luật: ADR chỉ thêm. Quyết định cũ bị thay thì viết ADR mới và
 
 ADR 0001–0010 ghi thiết kế của prototype 0.0.1, đã bị xóa khỏi working tree ngày 18/12/2026. Chúng được giữ làm lịch sử quyết định.
 
-ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày; ADR 0020–0023 ghi quyết định từ lần review macro thứ hai. Mỗi ADR nói rõ nó thay ADR nào.
+ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày; ADR 0020–0024 ghi quyết định từ lần review macro thứ hai. Mỗi ADR nói rõ nó thay ADR nào.
 
 | ADR | Tên | Quyết định |
 |---|---|---|
@@ -33,5 +33,6 @@ ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu ti�
 | [0021](0021-no-push-verb.md) | Bỏ động từ `push` khỏi lõi (hanh chốt 21/12/2026) | thay ADR-14 và phần `push` của ADR-11, ADR-18: còn 3 động từ; Patch là đề xuất trên forge hoặc được áp trên máy người vận hành. |
 | [0022](0022-core-test-and-marker.md) | Marker thuộc lõi; phép thử lõi giữ 3 bất biến (hanh chốt 21/12/2026) | dedupe và lỗi thời là hook mặc định; lõi không lớn thêm. |
 | [0023](0023-evidence-rule-scope.md) | Luật bằng chứng nói đúng phạm vi (hanh chốt 21/12/2026) | bổ sung ADR-19: chặn trích dẫn không có thật, không chặn nhận định sai; Finding cấp MR trích từ diff. |
+| [0024](0024-ci-mode-boundary.md) | Ranh giới của chế độ `ci` (hanh chốt 21/12/2026) | người đẩy được nhánh nguồn điều khiển pipeline; luật của vỏ ở `ci` chỉ chặn nội dung diff; tác giả không được tin thì dùng `webhook`. |
 
 Thước đo Pi (R1–R9) và trích nguồn ở [`../strategy/pi-audit-report.md`](../strategy/pi-audit-report.md) mục 1.

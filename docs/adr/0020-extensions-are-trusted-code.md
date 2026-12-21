@@ -10,9 +10,12 @@
   - Extension là mã được tin như chính bản cài. Chỉ người vận hành cài, và phải ghim phiên bản.
   - Không bao giờ nạp extension từ repo đang được review. Tệp trong repo chỉ đóng góp dữ liệu: luật, ngưỡng, và chọn trong các extension đã cài.
   - Danh sách động từ đóng ([ADR-18](0018-closed-verb-list.md)) giữ nguyên, như kỷ luật thiết kế. Tài liệu không gọi nó là ranh giới an toàn.
-  - Thiệt hại giới hạn bằng token: token của lõi có phạm vi một dự án, với quyền thấp nhất đủ để comment, đóng thread và đặt trạng thái.
+  - Thiệt hại giới hạn bằng token: token của lõi có phạm vi hẹp nhất mà forge và loại tài khoản cho phép, với quyền thấp nhất đủ để comment, đóng thread và đặt trạng thái. Tra ngày 21/12/2026:
+    - Tài khoản bot trên GitLab: project access token, chỉ dùng được trong một dự án ([GitLab Docs](https://docs.gitlab.com/user/project/settings/project_access_tokens)).
+    - Tài khoản cá nhân trên GitLab: token fine-grained giới hạn được theo tài nguyên. Blog của GitLab ghi tính năng này chính thức từ bản 19.2; tài liệu cũ hơn ghi là beta ([GitLab Docs](https://docs.gitlab.com/auth/tokens/fine_grained_access_tokens/), [blog](https://about.gitlab.com/blog/fine-grained-pats/)). Ở bản cũ hơn, token cá nhân có quyền trên mọi dự án người đó vào được.
+    - GitHub: token cá nhân fine-grained giới hạn được theo repo ([GitHub blog](https://github.blog/2022-10-18-introducing-fine-grained-personal-access-tokens-for-github/)). Bộ quyền cụ thể cần thử trên tài khoản thật.
   - Gói dùng chung ở 0.3 gồm resource và extension. Người vận hành cài và ghim nó như một gói npm.
 - *Bằng chứng*: chưa có.
 - *Hệ quả*:
   - Extension xấu làm được mọi điều token cho phép. Hướng dẫn cài phải nói rõ điều này.
-  - `pikawatch doctor` nên báo khi token có quyền rộng hơn mức cần [chưa tra API của từng forge].
+  - Với tài khoản cá nhân trên GitLab trước 19.2, extension xấu làm được mọi điều người đó làm được trên mọi dự án. Hướng dẫn cài phải nói rõ.

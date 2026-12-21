@@ -25,6 +25,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The repository is documentation only. Entry docs and every document that described the prototype as present were rewritten.
 - `macro.md` is reorganised, and release channels moved to `micro.md`.
 - ADR-20 to ADR-23 record the second macro review: extensions are trusted code installed by the operator and never loaded from the reviewed repository; the core loses the `push` verb, so Steward patches are suggestions on the forge or are applied in the operator's local worktree (ADR-14 is replaced); the marker belongs to the core and the core test keeps three measured invariants; the evidence rule is described as blocking invented quotes, and merge-request-level findings must quote the diff.
+- ADR-24: in `ci`, whoever can push the source branch controls the pipeline, so shell rules there only stop diff content; untrusted authors need `webhook`. ADR-20 now asks for the narrowest token the forge and account type allow.
 - `macro.md` no longer claims all four run modes work with `Developer` access: `local` and `watch` do, while `ci` and `webhook` need a higher role once. Sources are in `micro.md`.
 - `macro.md` compares PR-Agent from its README and configuration: identity is configurable there too, so unique attributes shrink to two. Operational trade-offs move to `micro.md`; the gate goal of fewer manual approvals is dropped; adoption gate 1 becomes a condition to close 0.1, with a cut rule that finishes `local` and `watch` first.
 
