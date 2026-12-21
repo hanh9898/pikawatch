@@ -499,6 +499,7 @@ Mỗi dòng gom một nhóm nguyên lý ở trên thành thứ máy hoặc revie
 | I10 | Mọi quyết định của core tái tạo được từ chuỗi sự kiện | P2, P5, D8 | Replay test | Có code |
 | I11 | Code của MR chỉ chạy trong sandbox, và chỉ khi `authorCanPush` | P4, T1 ([ADR-28](../adr/0028-steward-author-filter.md), [ADR-29](../adr/0029-verify-by-running-commands.md)) | Ca Tier 0 với MR từ fork | Có code |
 | I12 | Không có memory ẩn: trạng thái nằm trong file đọc được (log, `AGENTS.md`, marker trên forge), luật chỉ đổi khi người merge | D7, N5, N6 | Review bot | Ngay |
+| I13 | Tính năng mới vào ở stage `experimental`, tắt mặc định; lên `stable` cần stabilization report có số đo và rollback | T2, T4 ([ADR-42](../adr/0042-feature-stages-and-rollback.md)) | Review bot | Ngay |
 
 ### Kiến trúc (tóm tắt)
 
@@ -545,7 +546,7 @@ Trở thành nền chạy review bot tự host chuẩn mực:
   - Extension bật mặc định: Verify, dedupe và stale, cap, identity (mặc định rỗng; tài khoản cá nhân ở draft mode). Marker ẩn thuộc core ([ADR-22](../adr/0022-core-test-and-marker.md)).
   - Extension có sẵn, mặc định tắt: Steward ([ADR-11](../adr/0011-steward-in-0-1.md), [ADR-21](../adr/0021-no-push-verb.md)), gate, describe ([ADR-33](../adr/0033-description-verb.md)).
   - Lệnh qua comment (`review`, `ask`, `describe`) ở `watch`, `webhook`, và ở `ci` trên GitHub ([ADR-34](../adr/0034-comment-commands.md)).
-  - Đủ 10 tính năng cốt lõi ngang PR-Agent, gồm review một phần cho MR lớn và đọc issue liên kết ([ADR-32](../adr/0032-core-parity-with-pr-agent.md)).
+  - Đủ 10 tính năng cốt lõi ngang PR-Agent, gồm review một phần cho MR lớn và đọc issue liên kết ([ADR-32](../adr/0032-core-parity-with-pr-agent.md)). Cả 10 ở stage `stable` [ADR-42](../adr/0042-feature-stages-and-rollback.md). Tính năng khác được ở `experimental`.
   - Bộ lọc bỏ qua, incremental review, ngôn ngữ, mục review tùy chọn, risk check và custom CA ([ADR-35](../adr/0035-next-ten-pr-agent-features.md)).
   - Tóm tắt từ lần trước, kiểm theo issue, review đọc log CI, review trước khi push, chọn sự kiện kích hoạt, báo tiến độ và lỗi, lệnh `config` và `help` ([ADR-37](../adr/0037-pr-agent-features-21-30.md)).
   - Webhook xác thực event, ask nhớ hội thoại, resolve khi dòng bị sửa, describe có sơ đồ, commit message trong job, chỉnh engine, hướng dẫn riêng từng lệnh ([ADR-38](../adr/0038-pr-agent-features-31-40.md)).
@@ -668,7 +669,7 @@ Một người phát triển và vận hành trên nguồn lực cá nhân: GitH
    - **GitHub demo và PR trong fork**: kiểm port Forge GitHub trong đúng trust boundary của fork.
    - **Đóng góp open source thật**: chạy cục bộ hoặc chỉ đọc trước khi mở PR sang upstream.
 
-**Rà lệch hướng ở mỗi mốc 0.x**: đối chiếu bảng bất biến (I1–I12) với [pi-audit-report.md](pi-audit-report.md) và với code thật. Bất biến nào không còn đúng thì viết ADR mới, không sửa thẳng bảng.
+**Rà lệch hướng ở mỗi mốc 0.x**: đối chiếu bảng bất biến (I1–I13) với [pi-audit-report.md](pi-audit-report.md) và với code thật. Bất biến nào không còn đúng thì viết ADR mới, không sửa thẳng bảng.
 
 ---
 

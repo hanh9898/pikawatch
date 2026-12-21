@@ -54,7 +54,7 @@ Với extension thì deletion test đi theo chiều ngược lại. Xóa một e
 
 ## Kiểm lệch hướng khi có code
 
-Các bất biến I1–I12 ở [macro.md](../strategy/macro.md#bất-biến-kiểm-được) phần lớn chưa có công cụ kiểm. Dưới đây là mục tiêu, bật lên khi có code:
+Các bất biến I1–I13 ở [macro.md](../strategy/macro.md#bất-biến-kiểm-được) phần lớn chưa có công cụ kiểm. Dưới đây là mục tiêu, bật lên khi có code:
 
 - **File bề mặt API**, học từ thư mục `api/` của Go: mỗi dòng là một tính năng API và trỏ về issue đề xuất đã chấp nhận nó (README của `golang/go/api`). File của Pikawatch liệt kê verb và đích ghi, port, trường của Finding, và từng option kèm mặc định và nơi đặt được. Mỗi dòng trỏ về một ADR. CI hỏng khi bề mặt đổi mà file không đổi. File này kiểm I2 và I6.
 - **Báo cáo số dòng core trên mỗi PR.** Số tăng thì PR phải dẫn ADR. Báo cáo này kiểm I7.

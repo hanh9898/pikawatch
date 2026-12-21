@@ -99,6 +99,9 @@
 | Mutation testing | Sửa nhỏ code (mutant) rồi chạy test. Mutant còn sống, tức test vẫn xanh, cho thấy test không bắt được thay đổi đó ([ADR-41](../adr/0041-creative-features-51-60.md)) | — |
 | Attestation | Bản ghi có chữ ký nói một artifact đã qua một bước kiểm tra. Pikawatch dùng định dạng in-toto ([ADR-41](../adr/0041-creative-features-51-60.md)) | — |
 | Mã nguyên lý, bất biến | Mã cố định của mỗi nguyên lý trong macro: `C`, `P`, `D`, `T`, `N`, và `I` cho bất biến kiểm được. ADR, spec và PR trích mã; đổi nội dung một mục có mã thì cần ADR mới | — |
+| Feature gate, stage | Công tắc `features.<tên>` cho tính năng mới. Stage là `experimental`, `stable` hoặc `deprecated` ([ADR-42](../adr/0042-feature-stages-and-rollback.md)) | Rust feature gate |
+| Stabilization report | Báo cáo để đưa một tính năng lên `stable`: quyết định và chỗ lệch so với ADR, số đo, rollback, tài liệu và contract test ([ADR-42](../adr/0042-feature-stages-and-rollback.md)) | Rust stabilization guide |
+| DCO (Developer Certificate of Origin) | Lời xác nhận người đóng góp có quyền gửi đóng góp đó, ghi bằng dòng `Signed-off-by` trong commit. Chỉ người ký được, agent không ký ([CONTRIBUTING](../../CONTRIBUTING.md)) | Linux kernel, `submitting-patches.rst` |
 | Tham chiếu session | Id hoặc path của session engine, ghi trong log để operator mở lại ([ADR-30](../adr/0030-engine-session-in-log.md)) | — |
 | Milestone | Mốc phát triển 0.1, 0.2, 0.3. Mỗi milestone chỉ đóng khi đạt các threshold đặt trước | — |
 | Adoption gate | Cửa đo có người dùng thật hay không. Có 3 gate, qua theo thứ tự: operator dùng trên mọi MR, đồng nghiệp tự cài, người ngoài dùng | — |

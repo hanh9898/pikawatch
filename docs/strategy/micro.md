@@ -188,6 +188,7 @@
 
 - **Reconciler**: các bước là ingest → bỏ head cũ → đọc lại comment của bot → dispatch job → `afterEngine` → build plan → `beforePublish` → kiểm evidence rule → đăng / resolve / set status → lưu cache.
 - **Config**: `auth.json` nằm ngoài git và giữ credential. `settings.json` gộp theo thứ tự: config global của operator → repo settings của tổ chức (từ 0.3) → config project → `.pikawatch/settings.json` theo thư mục (từ 0.3). Mỗi extension có nhiều option, mặc định an toàn. Option nới ranh giới an toàn chỉ đặt được ở config global của operator, không đặt được từ config trong repo ([ADR-31](../adr/0031-many-options-safe-defaults.md)).
+- **Feature gate** [ADR-42](../adr/0042-feature-stages-and-rollback.md): mỗi tính năng có stage `experimental | stable | deprecated`. Tính năng `experimental` tắt mặc định, bật bằng `features.<tên>: true`; tính năng có option nới ranh giới thì khóa này chỉ đặt ở config của operator. Core và ranh giới an toàn bắt buộc không qua gate. Log và lệnh `config` ghi stage của từng tính năng đang bật. `deprecated` vẫn chạy, log và `doctor` cảnh báo.
 - **Log**: JSONL append-only ở shell, đã che secret ([ADR-9](../adr/0009-audit-log-open.md)). Mỗi run ghi lại nguyên lệnh đã gọi engine: lệnh, flag và phiên bản engine.
   - Log ghi tham chiếu session của engine cho mỗi run. Mỗi Finding gắn với run sinh ra nó ([ADR-30](../adr/0030-engine-session-in-log.md)).
   - Ở `local` và `watch`, shell copy session file ra khỏi sandbox, để cạnh log. Ở `ci` và `webhook`, giữ session là tùy chọn, mặc định tắt.

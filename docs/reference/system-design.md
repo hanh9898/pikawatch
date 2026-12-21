@@ -349,3 +349,4 @@ Trước khi thêm tính năng thứ 59 trở đi, trả lời theo thứ tự. 
 4. Phải sửa core, thêm verb hay thêm đích ghi? Cần ADR mới kèm số đo, như [ADR-33](../adr/0033-description-verb.md), [ADR-36](../adr/0036-label-verb.md), [ADR-40](../adr/0040-issue-target-for-comment-and-label.md) (I2, I7).
 5. Tính năng có chạy code của MR không? Có thì chạy trong sandbox, cần `authorCanPush`, output do shell ghi (I11, I5).
 6. Tính năng có giữ trạng thái không? Trạng thái phải nằm trong file đọc được (log, `AGENTS.md`, marker trên forge), không trong memory ẩn hay DB (I12, N6).
+7. Tính năng vào ở stage `experimental`, sau `features.<tên>`. Nó tắt thế nào, và quay lui những gì đã ghi lên forge thế nào? Lên `stable` cần stabilization report (I13, [ADR-42](../adr/0042-feature-stages-and-rollback.md)).

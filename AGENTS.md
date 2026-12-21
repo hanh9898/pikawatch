@@ -16,6 +16,8 @@ Exception: `.github/workflows/claude-review.yml` and `.github/workflows/claude.y
 - A number in the docs carries the measurement that produced it, or is labelled as a target.
 - Write the target, not a state that does not exist. Never describe removed code as present.
 - User-visible doc changes get a line under `Unreleased` in `CHANGELOG.md`.
+- Agents never add `Signed-off-by`. Only a human certifies the Developer Certificate of Origin ([CONTRIBUTING.md](CONTRIBUTING.md)).
+- New ADRs end with a Rollback section ([ADR-42](docs/adr/0042-feature-stages-and-rollback.md)).
 
 ## Macro check
 
@@ -27,6 +29,9 @@ Exception: `.github/workflows/claude-review.yml` and `.github/workflows/claude.y
 - It contradicts a Non-Goal (N1–N10).
 - It defines a fact in a second place. Contract fields live only in `docs/strategy/micro.md#contract`, packages only in `docs/reference/architecture.md`, decisions only in `docs/adr/`, and the feature table only in `docs/strategy/macro.md` (I9).
 - It adds hidden state, or lets rules change without a human merge (I12).
+- It adds a feature that is not behind `features.<name>` at stage `experimental`, off by default; or it moves a feature to `stable` without a stabilization report covering decisions, measurements, rollback, docs and contract tests (I13, ADR-42).
+- It adds an ADR numbered 42 or later without a Rollback section.
+- A commit written by a human has no `Signed-off-by`, or a commit written by an agent has one.
 - Its description names no code it serves. Ask for the codes.
 
 The ADR threshold is in `docs/adr/README.md` under "Khi nào cần ADR".
