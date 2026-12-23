@@ -17,3 +17,9 @@ Mã macro plan phục vụ: P3, P6, I9, I13.
 ## Bước
 
 Xem [steps.json](steps.json). `p1` đến `p9` tương ứng các mục 1–9 của plan.
+
+## Trạng thái cuối
+
+Cả chín bước đã xong: code 0.1–0.3 ở `hanh9898/pikawatch-runtime`, eval giả 30 ca, eval Claude Code 30 ca (FP 20,0%, noise 22,9%, 0 comment trên diff sạch, bắt 16/16 lỗi trong hunk và 4/8 lỗi ngoài hunk), ca end-to-end thật trên GitHub và `git.hblab.vn`, tài liệu tham chiếu chuyển sang repo code.
+
+Milestone 0.1–0.3 vẫn mở. Còn thiếu: adoption gate 1 (20 MR thật liên tiếp), baseline Steward, so sánh với PR-Agent, eval Pi (Fireworks trả 429 `usage_limit_reached`, hạn mức tháng đặt lại 2026-12-29), injection trên engine thật, và secret `CLAUDE_CODE_OAUTH_TOKEN` / `SECOND_ENGINE_API_KEY` cho repo code để `review` và `cross-engine` chạy được.

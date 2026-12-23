@@ -13,6 +13,7 @@ Status: design and process. The product code lives at https://github.com/hanh989
 - [Spec](https://github.com/hanh9898/pikawatch/blob/main/docs/strategy/micro.md): contracts, marker, run modes, settings, eval (Vietnamese)
 - [Runtime code](https://github.com/hanh9898/pikawatch-runtime): the pikawatch npm package, its reference docs and its tests
 - [ADR index](https://github.com/hanh9898/pikawatch/blob/main/docs/adr/README.md): product decisions (Vietnamese)
-- [Model](https://github.com/hanh9898/pikawatch/blob/main/docs/reference/model.md): object model and target layout (Vietnamese)
-- [Architecture](https://github.com/hanh9898/pikawatch/blob/main/docs/reference/architecture.md): packages, deletion test, contract freeze schedule (Vietnamese)
+- [Model](https://github.com/hanh9898/pikawatch-runtime/blob/main/docs/reference/model.md): object model and target layout (Vietnamese)
+- [Architecture](https://github.com/hanh9898/pikawatch-runtime/blob/main/docs/reference/architecture.md): packages, deletion test, contract freeze schedule (Vietnamese)
+- [System design](https://github.com/hanh9898/pikawatch-runtime/blob/main/docs/reference/system-design.md): feature groups and system design (Vietnamese)
 - [Pi audit report](https://github.com/hanh9898/pikawatch/blob/main/docs/strategy/pi-audit-report.md): the yardstick and the measurements (Vietnamese)

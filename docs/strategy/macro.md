@@ -28,7 +28,7 @@ Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng
   - Thân bài dùng lời đơn giản. Thuật ngữ chuyên ngành giải thích ở [glossary](glossary.md).
   - Tên công cụ Pikawatch dùng và phiên bản chỉ ghi ở **Mục 4**. Mục 1 chỉ nêu tên các phương án thay thế, và lấy Pi làm chuẩn so sánh.
   - Mỗi nguyên lý có một mã cố định: `C` (core), `P` (Guiding Policy), `D` (Doctrine), `T` (Tenets), `N` (Non-Goals), `I` (bất biến kiểm được). ADR, spec và PR trích mã khi viện dẫn. Đổi nội dung một mục có mã thì phải có ADR mới ([adr/](../adr/README.md#khi-nào-cần-adr)).
-  - Tài liệu này ghi nguyên lý. Các trường của contract chỉ ghi ở [micro.md](micro.md#contract). Package và deletion test ở [reference/architecture.md](../reference/architecture.md). Quyết định ở [adr/](../adr/README.md).
+  - Tài liệu này ghi nguyên lý. Các trường của contract chỉ ghi ở [micro.md](micro.md#contract). Package và deletion test ở [reference/architecture.md](https://github.com/hanh9898/pikawatch-runtime/blob/main/docs/reference/architecture.md). Quyết định ở [adr/](../adr/README.md).
   - Số đo của prototype để ở [`pi-audit-report.md`](pi-audit-report.md).
 
 ---
@@ -488,7 +488,7 @@ Mỗi dòng gom một nhóm nguyên lý ở trên thành thứ máy hoặc revie
 
 | Mã | Bất biến | Nguồn | Kiểm bằng | Từ khi |
 |---|---|---|---|---|
-| I1 | Core chỉ có C1–C5 | P3, D4, T3 | Deletion test ([architecture.md](../reference/architecture.md#deletion-test)); thêm trách nhiệm phải có ADR kèm số dòng sửa core | Ngay |
+| I1 | Core chỉ có C1–C5 | P3, D4, T3 | Deletion test ([architecture.md](https://github.com/hanh9898/pikawatch-runtime/blob/main/docs/reference/architecture.md#deletion-test)); thêm trách nhiệm phải có ADR kèm số dòng sửa core | Ngay |
 | I2 | Closed verb list: chỉ các verb và đích ghi đã có ADR | C2, N3 | File bề mặt API | Có code |
 | I3 | Engine không cầm token forge, không có mạng tới forge | P4, D5, T1 | Ca Tier 0 với malicious engine | Có code |
 | I4 | Luật và config của engine chỉ đọc từ default branch | C3 | Contract test của rule loader | Có code |
@@ -505,7 +505,7 @@ Mỗi dòng gom một nhóm nguyên lý ở trên thành thứ máy hoặc revie
 
 ### Kiến trúc (tóm tắt)
 
-Pikawatch chia theo package như Pi: mỗi tính năng nằm trong đúng một package. Ranh giới package được enforce bằng tool, không bằng quy ước. Core không biết mình chạy từ đâu. Adapter cắm vào core qua contract. Shell quyết định cách chạy. Bảng package, deletion test và lịch freeze contract ở [reference/architecture.md](../reference/architecture.md). Nhóm tính năng và diagram đối chiếu với hệ sinh thái Pi ở [reference/system-design.md](../reference/system-design.md).
+Pikawatch chia theo package như Pi: mỗi tính năng nằm trong đúng một package. Ranh giới package được enforce bằng tool, không bằng quy ước. Core không biết mình chạy từ đâu. Adapter cắm vào core qua contract. Shell quyết định cách chạy. Bảng package, deletion test và lịch freeze contract ở [reference/architecture.md](https://github.com/hanh9898/pikawatch-runtime/blob/main/docs/reference/architecture.md). Nhóm tính năng và diagram đối chiếu với hệ sinh thái Pi ở [reference/system-design.md](https://github.com/hanh9898/pikawatch-runtime/blob/main/docs/reference/system-design.md).
 
 ---
 
@@ -661,7 +661,7 @@ Một người phát triển và vận hành trên nguồn lực cá nhân: GitH
    - Chứng minh Steward: core không push commit nào; không có suggestion ngoài scope đã config; không chạy trên MR từ fork hay của tác giả không có quyền push.
    - Contract test cho từng port. Mỗi adapter phải qua contract test của port mình.
    - Đo số dòng sửa core cho mỗi extension mới.
-   - Mục tiêu khi có code: file bề mặt API và báo cáo số dòng core chạy trong CI ([architecture.md](../reference/architecture.md#kiểm-lệch-hướng-khi-có-code)).
+   - Mục tiêu khi có code: file bề mặt API và báo cáo số dòng core chạy trong CI ([architecture.md](https://github.com/hanh9898/pikawatch-runtime/blob/main/docs/reference/architecture.md#kiểm-lệch-hướng-khi-có-code)).
 2. **Tier 1 (ít token hoặc dùng quota sẵn có, chạy khi đổi prompt, luật, model hoặc engine)**:
    - Eval set nhỏ, cân bằng giữa diff có lỗi thật và clean diff.
    - Phân loại lỗi từ trace thật.
@@ -681,6 +681,6 @@ Một người phát triển và vận hành trên nguồn lực cá nhân: GitH
 - [micro.md](micro.md) — spec chi tiết: contract, marker, run mode, config, eval.
 - [glossary.md](glossary.md) — thuật ngữ và nguồn.
 - [adr/](../adr/README.md) — các quyết định đã chốt.
-- [reference/architecture.md](../reference/architecture.md) — các package, deletion test, lịch freeze contract.
-- [reference/model.md](../reference/model.md) — mô hình đối tượng, cây thư mục, chuẩn repo.
+- [reference/architecture.md](https://github.com/hanh9898/pikawatch-runtime/blob/main/docs/reference/architecture.md) — các package, deletion test, lịch freeze contract.
+- [reference/model.md](https://github.com/hanh9898/pikawatch-runtime/blob/main/docs/reference/model.md) — mô hình đối tượng, cây thư mục, chuẩn repo.
 - [pi-audit-report.md](pi-audit-report.md) — thước đo Pi và số đo của prototype.

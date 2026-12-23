@@ -23,8 +23,8 @@ Inspired by [Pi](https://github.com/earendil-works/pi) (small core, extensions o
 | [docs/strategy/glossary.md](docs/strategy/glossary.md) | Terms and sources (Vietnamese) |
 | [docs/strategy/pi-audit-report.md](docs/strategy/pi-audit-report.md) | The Pi yardstick and the measurements taken on the prototype (Vietnamese) |
 | [docs/adr/README.md](docs/adr/README.md) | Product decisions (Vietnamese) |
-| [docs/reference/model.md](docs/reference/model.md) | Object model and target repository layout (Vietnamese) |
-| [docs/reference/architecture.md](docs/reference/architecture.md) | Packages, deletion test and contract freeze schedule (Vietnamese) |
+| [model.md](https://github.com/hanh9898/pikawatch-runtime/blob/main/docs/reference/model.md) | Object model and target repository layout, in the code repository (Vietnamese) |
+| [architecture.md](https://github.com/hanh9898/pikawatch-runtime/blob/main/docs/reference/architecture.md) | Packages, deletion test and contract freeze schedule, in the code repository (Vietnamese) |
 | [docs/index.md](docs/index.md) | Documentation index |
 | [hanh9898/pikawatch-runtime](https://github.com/hanh9898/pikawatch-runtime) | The product code and its reference docs |
 
@@ -34,8 +34,9 @@ Inspired by [Pi](https://github.com/earendil-works/pi) (small core, extensions o
 docs/
 ├─ index.md
 ├─ strategy/    macro, micro, glossary, pi-audit-report
-├─ adr/         0001-0010 and the index
-└─ reference/   model
+└─ adr/         the index and the product decisions
+
+Reference docs (architecture, model, system design) live in hanh9898/pikawatch-runtime under docs/reference/.
 ```
 
 ## License
