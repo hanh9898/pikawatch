@@ -1,0 +1,13 @@
+{
+  "steps": [
+    { "id": "p1", "title": "Dọn ADR và ghi vị trí code ở DOCS", "done": false },
+    { "id": "p2", "title": "Tạo repo code và cổng máy", "done": false },
+    { "id": "p3", "title": "Schema và core", "done": false },
+    { "id": "p4", "title": "Adapter và sandbox", "done": false },
+    { "id": "p5", "title": "Shell và extension 0.1", "done": false },
+    { "id": "p6", "title": "Đo 0.1", "done": false },
+    { "id": "p7", "title": "Milestone 0.2", "done": false },
+    { "id": "p8", "title": "Milestone 0.3", "done": false },
+    { "id": "p9", "title": "Chuyển tài liệu tham chiếu", "done": false }
+  ]
+}

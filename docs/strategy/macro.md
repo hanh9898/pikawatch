@@ -1,6 +1,6 @@
 # Product Strategy & Product Doctrine (Tầng Macro, bản theo tinh thần Pi)
 
-> **Tài liệu thiết kế.** Repo này chỉ còn tài liệu. Prototype 0.0.1 đã bị xóa khỏi working tree ngày 18/12/2026 và còn trong git history ở commit `f7b9289`. Các milestone 0.1, 0.2, 0.3 là đích, không phải trạng thái hiện tại.
+> **Tài liệu thiết kế.** Repo này giữ chiến lược, ADR và plan. Code nằm ở [hanh9898/pikawatch-runtime](https://github.com/hanh9898/pikawatch-runtime). Prototype 0.0.1 đã bị xóa khỏi working tree ngày 18/12/2026 và còn trong git history ở commit `f7b9289`. Các milestone 0.1, 0.2, 0.3 là đích, không phải trạng thái hiện tại.
 
 Tài liệu ghi đích đến và luật theo tinh thần Pi, không ghi trạng thái hiện tại. Quyết định đã chốt ở [adr/](../adr/README.md). Lịch sử thay đổi ở [CHANGELOG](../../CHANGELOG.md).
 

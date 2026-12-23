@@ -6,14 +6,17 @@
 
 ## Contract
 
-- **Finding contract** (freeze trước 1.0, [ADR-19](../adr/0019-wider-finding-freeze-before-1-0.md)): `{ path, range: { start, end }, scope: line | file | mr, body, evidence, ext? }`.
+- **Finding contract** (đã freeze ở phiên bản v1; `schema/finding.json` của repo code có `$id` kết bằng `/finding/v1`, [ADR-19](../adr/0019-wider-finding-freeze-before-1-0.md)): `{ path, range: { start, end }, scope: line | file | mr, body, evidence, ext? }`.
+  - Evidence so trên nội dung dòng, bỏ ký tự đầu `+`, `-`, khoảng trắng của diff, để quote nhiều dòng khớp được.
   - `evidence` là quote nguyên văn có trong diff, trong một file ở head của MR, trong output của một lệnh verify do shell ghi ([ADR-29](../adr/0029-verify-by-running-commands.md)), hoặc trong log và artifact CI mà shell giữ ([ADR-37](../adr/0037-pr-agent-features-21-30.md)). Khi quote lấy từ output lệnh hay log CI, comment hiện nguồn.
   - Với `scope: mr`, `evidence` phải có trong diff, và `path` là file chứa quote đó ([ADR-23](../adr/0023-evidence-rule-scope.md)).
   - Evidence rule chặn quote không có thật. Nó không chặn nhận định sai.
   - `ext` chứa severity, rule ID, fingerprint… Core không đọc `ext`.
 - **Job**: `{ mr: { repo, mr, head, base }, diff, commits, rules, ciLog?, verify? }`. `commits` là sha và message của MR, giới hạn bằng `review.commitMessages`; đầu vào không được tin ([ADR-38](../adr/0038-pr-agent-features-31-40.md)). `ciLog` có ở job Steward, và ở job review khi pipeline trên head đã xong ([ADR-37](../adr/0037-pr-agent-features-21-30.md)). `ciArtifacts` là các file trong `ci.artifacts`. `verify` là output các lệnh verify do shell ghi: `{ name, exitCode, output }[]`. Job không kèm token.
 - **Kết quả của engine**: `{ findings | patch, session? }`. `session` là id hoặc path của session, khi engine có ([ADR-30](../adr/0030-engine-session-in-log.md)).
+- **Engine**: là hàm `(job) => EngineResult`. Prompt, output schema và sandbox nằm trong adapter, không vào `Job`.
 - **Plan** (đầu ra sau extension): `{ post: Finding[], resolve: key[], status?: { state, text }, replies?: { thread, body }[], description?: string }`. `replies` là câu trả lời của `ask`. `replies` và `description` không phải Finding, nên evidence rule không áp cho chúng.
+- **Comment tóm tắt run và comment báo lỗi**: do shell ghi qua cùng `ForgeWriter`, key cố định `summary` và `failure`, không vào `Plan`. Chỉ ghi khi có Finding mới, còn mở, đã sửa, quay lại, hoặc file chưa review. Diff sạch thì 0 comment.
 - **Hook**: `afterEngine(findings, ctx)` và `beforePublish(plan, ctx)`. `ctx` gồm event, diff, luật, comment đã đăng và resource. Evidence rule chạy lại sau `beforePublish`.
 - **Forge writer**: `comment`, `resolve`, `status`, `description`, `label`, và khi bật autonomy thêm `push`, `approve`, `merge` ([ADR-43](../adr/0043-autonomy-mode.md)). Đây là closed verb list ([ADR-18](../adr/0018-closed-verb-list.md), [ADR-21](../adr/0021-no-push-verb.md), [ADR-33](../adr/0033-description-verb.md), [ADR-36](../adr/0036-label-verb.md)).
   - `comment` và `label` có đích `mr` hoặc `issue`. Chỉ extension `triage` dùng được đích `issue`, và chỉ khi `triage.enabled` đặt ở config của operator. Từ 0.3 ([ADR-40](../adr/0040-issue-target-for-comment-and-label.md)).
@@ -26,7 +29,8 @@
   - Operator: shell apply Patch vào worktree trên máy, nhánh `pikawatch/<mr>`. Operator xem rồi tự push bằng git.
 - **Forge reader**:
   - `headOf`, `diff`, `defaultBranchFile`.
-  - `ownComments`: dựa vào marker, đọc lại mọi comment bot đã đăng, kể cả comment người dùng đã resolve.
+  - `mergeRequest`, `comments`, `checks`, `isProtected` (bổ sung cho 0.1). `ownComments` trả danh sách `Published`. Verb `push` nhận thêm `openMr` cho MR revert mà [ADR-43](../adr/0043-autonomy-mode.md) đã cho phép; không thêm verb nào.
+  - `ownComments`: dựa vào marker, đọc lại mọi comment bot đã đăng, kể cả comment người dùng đã resolve. Chỉ comment do chính tài khoản của token viết mới được tính.
   - `ciLog`, `ciArtifacts`: log và artifact của pipeline gần nhất trên head. Dùng cho Steward và review ([ADR-37](../adr/0037-pr-agent-features-21-30.md)).
   - `orgSettings`: config và `AGENTS.md` của `orgSettingsRepo`, từ default branch. Có từ 0.3 ([ADR-37](../adr/0037-pr-agent-features-21-30.md)).
   - `assignedMrs`: các MR được giao cho operator. Dùng cho `watch`.
@@ -41,6 +45,7 @@
   - Thiếu `suggestion` thì Patch thành comment kèm diff.
 - **Rule loader**: gộp luật theo thứ tự: shared rule pack → `AGENTS.md` của repo settings tổ chức (từ 0.3) → `AGENTS.md` ở gốc (hoặc `rulesPath`) → `AGENTS.md` trong thư mục của file. Khi luật mâu thuẫn, file gần hơn thắng. Mọi file đều đọc từ default branch qua `defaultBranchFile`.
 - **Marker ẩn**: `<!-- pikawatch:<key> -->` ở cuối mỗi comment. Key là 16 ký tự đầu của sha256(path, khoảng dòng, nội dung).
+  - Cạnh marker có thêm `<!-- pikawatch-data:<base64url JSON> -->` chứa head, vị trí và quote (`{ v: 1, k, h, p, s, e, c, q }`). Lý do: `ci` không giữ cache, nên thiếu quote thì không tìm được comment stale, và không nhận ra Finding được diễn đạt lại sau crash. `identity.marker: false` tắt cả hai.
   - Marker thuộc reconciler trong core ([ADR-22](../adr/0022-core-test-and-marker.md)).
   - Marker bật mặc định. Tắt bằng `Deps.marker = false`, lấy từ config identity. Khi tắt, chấp nhận rủi ro duplicate sau crash.
   - Chỉ tắt được ở trust level operator ([ADR-15](../adr/0015-two-trust-levels.md)).
@@ -133,6 +138,7 @@
 
 ## Extension có sẵn
 
+- **Extension mặc định bật**: `verify`, `dedupe`, `stale`, `cap`, `identity` (không có công tắc `features`), cùng `nits` và `source` (chỉ bỏ hoặc ghi rõ thêm Finding). Option chỉ lọc đầu vào hoặc chỉnh engine có nhãn stage, không có công tắc. Danh sách khóa `features.<tên>` nằm trong `app/features.ts` của repo code.
 - **Gate**: extension `gate`, mặc định tắt.
   - Luật mẫu: còn Finding mở trong protected path thì set status `failure`.
   - Status `success` chỉ được set khi các kiểm tra deterministic (linter, protected path, CI) đều đạt. LLM không ra Finding thì chưa đủ để xanh.
@@ -188,6 +194,8 @@
 
 - **Reconciler**: các bước là ingest → bỏ head cũ → đọc lại comment của bot → dispatch job → `afterEngine` → build plan → `beforePublish` → kiểm evidence rule → đăng / resolve / set status → lưu cache.
 - **Config**: `auth.json` nằm ngoài git và giữ credential. `settings.json` gộp theo thứ tự: config global của operator → repo settings của tổ chức (từ 0.3) → config project → `.pikawatch/settings.json` theo thư mục (từ 0.3). Mỗi extension có nhiều option, mặc định an toàn. Option nới ranh giới an toàn chỉ đặt được ở config global của operator, không đặt được từ config trong repo ([ADR-31](../adr/0031-many-options-safe-defaults.md)).
+- **Login Keychain dùng chung**: engine dùng login Keychain sẵn có (`shared-login`) không được coi là cách ly, nên luôn ở draft mode.
+- **Tên và mặc định của option** (bảng đầy đủ ở `schema/settings.json` của repo code): `engine.name` `pi`, `engine.model` mặc định của engine, `engine.timeout` 900 giây, `engine.retries` 2, `engine.passEnv` `[]`, `engine.userConfig` `false`, `engine.breaker` 3 lần / 30 phút, `sandbox.engineHosts`/`commandHosts`/`readPaths` `[]`, `webhook.host` `127.0.0.1`, `webhook.port` 8787, `webhook.maxBodyBytes` 5 MiB, `webhook.concurrency` 2, `watch.intervalSeconds` 60, `secretScan.command` không đặt, `cap.perHead` 15, `maxDiffLines` 5000, `review.commitMessages` 50, `commands.cap` 20, `feedback.threshold` 3, `remind.after` `72h`, `mutation.perLine` 1, `mutation.perMr` 10, `rulesPreview.mrs` 10, `conflicts.hunkDistance` 20, `gate.protectedPaths` `[]`, `autonomy.blockSeverity` `major`, `risk.sensitivePaths` `[]` cộng dồn qua các lớp.
 - **Autonomy** (từ 0.2, `experimental`, [ADR-43](../adr/0043-autonomy-mode.md)): `autonomy.level: off | push | approve | merge`, mặc định `off`, chỉ đặt ở config global của operator. Cần identity là tài khoản bot.
   - `push`: commit thường lên source branch của MR hoặc nhánh `pikawatch/*`; không force-push, không push lên default branch hay nhánh protected, không xóa nhánh. Commit có trailer `Pikawatch-Run`.
   - `merge`: chỉ bật cơ chế tự merge khi pipeline xanh của forge; branch protection là chốt cuối.
