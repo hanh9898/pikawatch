@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - The product code lives in `hanh9898/pikawatch-runtime`. `CONTRIBUTING.md`, `README.md`, `docs/index.md`, `llms.txt` and `macro.md` point there; `micro.md` records the 0.1 contract additions (reader methods, marker data, engine function, summary and failure comments, evidence normalization, default-on extensions, shared-login draft rule, option defaults) and the Finding v1 freeze. The 0.1 to 0.3 plan is in `docs/plans/active/runtime-0-1-to-0-3/`.
+- Reference docs (architecture, model, system design) moved to the code repository; `AGENTS.md` and the pull request template link to them there.
 
 - ADRs record product direction only: the contract-test, repository-process and record ADRs are removed and their rules live in `micro.md`, `CONTRIBUTING.md` and `macro.md`. `AGENTS.md` restores the Rules, Swarm workflow and Macro check sections the review agent reads, and `SWARM_BOT_LOGINS` may now be `*` because fork pull requests are refused first.
 
