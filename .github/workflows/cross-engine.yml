@@ -1,6 +1,6 @@
 name: cross-engine
 
-# Second-engine gate (ADR-44). Required check: cross-engine.
+# Second-engine gate (CONTRIBUTING.md). Required check: cross-engine.
 # A pull request that touches the files holding the owner's intent needs a
 # second engine from another provider to agree. Missing secrets fail closed.
 

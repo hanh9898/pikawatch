@@ -1,6 +1,6 @@
 name: gardener
 
-# Scheduled drift scan (ADR-45). The agent only reads the default branch and returns
+# Scheduled drift scan (CONTRIBUTING.md). The agent only reads the default branch and returns
 # findings; a shell step files them as one issue that swarm agents pick up like any task.
 # Not a required check.
 
@@ -63,8 +63,8 @@ jobs:
           gh api "repos/${REPO}/labels" -f name=gardening -f color=0e8a16 >/dev/null 2>&1 || true
           existing=$(gh api "repos/${REPO}/issues?state=open&labels=gardening&per_page=1" --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
-            gh api "repos/${REPO}/issues/${existing}/comments" -f body="New gardener findings (ADR-45):"$'\n\n'"${body}" >/dev/null
+            gh api "repos/${REPO}/issues/${existing}/comments" -f body="New gardener findings (CONTRIBUTING.md):"$'\n\n'"${body}" >/dev/null
             echo "Updated #${existing}"
           else
-            gh api "repos/${REPO}/issues" -f title="Gardener: drift findings" -f body="Findings from the scheduled drift scan (ADR-45). Swarm agents claim this issue like any task."$'\n\n'"${body}" -f "labels[]=gardening" --jq '"Opened #\(.number)"'
+            gh api "repos/${REPO}/issues" -f title="Gardener: drift findings" -f body="Findings from the scheduled drift scan (CONTRIBUTING.md). Swarm agents claim this issue like any task."$'\n\n'"${body}" -f "labels[]=gardening" --jq '"Opened #\(.number)"'
           fi

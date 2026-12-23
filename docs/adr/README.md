@@ -1,6 +1,6 @@
 # ADR
 
-Mỗi file là một quyết định lệch có chủ ý so với Pi. Dạng cố định: Context, Decision, Evidence, Consequences. Từ [ADR-42](0042-feature-stages-and-rollback.md) có thêm Rollback: tắt bằng gì, dấu hiệu cần tắt đo bằng gì, quay lui những gì đã ghi lên forge.
+Mỗi file là một quyết định về hướng sản phẩm: sản phẩm làm gì, không làm gì, và bot được phép làm gì. Dạng cố định: Context, Decision, Evidence, Consequences. Từ [ADR-42](0042-feature-stages-and-rollback.md) có thêm Rollback: tắt bằng gì, dấu hiệu cần tắt đo bằng gì, quay lui những gì đã ghi lên forge.
 
 Luật: ADR chỉ thêm. Quyết định cũ bị thay thì viết ADR mới và trỏ về ADR cũ, không sửa nội dung cũ.
 
@@ -8,7 +8,9 @@ Ngày 21/12/2026, từ ngữ của mọi ADR được viết lại để giữ c
 
 ADR 0001–0010 ghi thiết kế của prototype 0.0.1. Prototype này đã bị xóa khỏi working tree ngày 18/12/2026. Các ADR này được giữ làm lịch sử quyết định.
 
-ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày. ADR 0020–0024 ghi quyết định từ lần review macro thứ hai. ADR 0025–0028 ghi quyết định từ lần review thứ ba. ADR 0029–0030 ghi các điểm vượt PR-Agent mà vẫn giữ tinh thần Pi. ADR 0031–0034 ghi core value nhiều option và 10 tính năng cốt lõi ngang PR-Agent. ADR 0035–0038 ghi thêm 28 tính năng của PR-Agent. ADR 0039–0040 ghi thêm 10 tính năng từ PR-Agent, GitLab Duo, Claude Code Action và Backlog.com. ADR 0041 ghi 10 tính năng sáng tạo. ADR 0042 ghi feature gate và mục Rollback. ADR 0043–0044 ghi chế độ autonomy của sản phẩm và quy trình swarm agent không cần người cho repo này. ADR 0045 ghi chỗ đứng của con người trong swarm, escalation và circuit breaker. ADR 0046 ghi nhận hai thay đổi nguyên lý D8 và P6 đã duyệt nhưng chưa có ADR. Mỗi ADR nói rõ nó thay ADR nào.
+ADR 0011–0012 ghi quyết định từ phỏng vấn người dùng đầu tiên ngày 21/12/2026. ADR 0013–0019 ghi quyết định từ bản review macro cùng ngày. ADR 0020–0024 ghi quyết định từ lần review macro thứ hai. ADR 0025–0028 ghi quyết định từ lần review thứ ba. ADR 0029–0030 ghi các điểm vượt PR-Agent mà vẫn giữ tinh thần Pi. ADR 0031–0034 ghi core value nhiều option và 10 tính năng cốt lõi ngang PR-Agent. ADR 0035–0038 ghi thêm 28 tính năng của PR-Agent. ADR 0039–0040 ghi thêm 10 tính năng từ PR-Agent, GitLab Duo, Claude Code Action và Backlog.com. ADR 0041 ghi 10 tính năng sáng tạo. ADR 0042 ghi feature gate và mục Rollback. ADR 0043 ghi chế độ autonomy của sản phẩm. Mỗi ADR nói rõ nó thay ADR nào.
+
+Các số 0017, 0044, 0045, 0046 đã gỡ ngày 23/12/2026 vì không phải quyết định sản phẩm; bản cũ ở commit `e9b5a3b`.
 
 ## Khi nào cần ADR
 
@@ -16,9 +18,11 @@ Ngưỡng này học từ khái niệm "substantial change" trong quy trình RFC
 
 Bắt buộc có ADR mới khi:
 - Đổi nội dung một mục có mã trong [macro.md](../strategy/macro.md): `C`, `P`, `D`, `T`, `N` hoặc `I`.
-- Thêm trách nhiệm core, verb, đích ghi của verb, port, hoặc trường contract.
-- Thêm option nới ranh giới an toàn, hoặc đổi giá trị mặc định của một option theo hướng kém an toàn hơn.
-- Đổi luật của hai trust level, hoặc đổi lịch freeze contract.
+- Thêm trách nhiệm core, verb, đích ghi của verb hoặc port.
+- Thêm hoặc bỏ một forge, engine, run mode hay tính năng khỏi lộ trình.
+- Nới ranh giới an toàn, hoặc đổi giá trị mặc định của một option theo hướng kém an toàn hơn.
+- Đổi luật của hai trust level.
+- Đổi một contract đã freeze.
 
 Không cần ADR khi:
 - Thêm extension hoặc adapter đã qua contract test của port.
@@ -26,9 +30,16 @@ Không cần ADR khi:
 - Đổi hoặc bỏ một tính năng đang ở stage `experimental` ([ADR-42](0042-feature-stages-and-rollback.md)). Bật mặc định hay đổi một tính năng `stable` thì vẫn theo ngưỡng ở trên.
 - Sửa câu chữ mà không đổi nghĩa.
 
-Chủ dự án vẫn có thể ghi một quyết định thành ADR dù chưa tới ngưỡng, như các ADR ghi tính năng.
+## Không ghi vào ADR
 
-## Danh sách
+| Quyết định về | Ghi ở |
+|---|---|
+| Trường contract chưa freeze, option có mặc định an toàn | [micro.md](../strategy/micro.md) |
+| Package, cách code, cách test, phiên bản công cụ | `AGENTS.md` và `docs/reference/` của repo code |
+| Quy trình repo, cổng máy, bot, setup môi trường | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
+| Lựa chọn trong một việc nhiều PR | nhật ký quyết định của plan |
+
+## Đang hiệu lực
 
 | ADR | Tên | Quyết định |
 |---|---|---|
@@ -36,7 +47,6 @@ Chủ dự án vẫn có thể ghi một quyết định thành ADR dù chưa t�
 | [0002](0002-forge-is-source-of-truth.md) | Forge là source of truth, file chỉ là cache | đọc lại comment của bot từ forge trước khi đăng. File chỉ để tăng tốc. |
 | [0003](0003-no-trust-user-input.md) | Không chạy kiểu "tin người dùng" | luật chỉ nạp từ default branch. Engine luôn chạy trong sandbox không có token. Không thêm kiểm soát trong process… |
 | [0004](0004-hidden-marker.md) | Marker ẩn trong comment, bật mặc định (hanh chốt 18/12/2026) | mỗi comment mang `<!-- pikawatch:<key> -->`. Marker bật mặc định và tắt được trong identity config. |
-| [0005](0005-freeze-finding-contract.md) | Freeze Finding contract tối thiểu ở 0.1 (hanh chốt 18/12/2026) | ở 0.1 chỉ freeze `path`, `line`, `body`, `evidence`, `ext`. Mọi field khác vào `ext`. |
 | [0006](0006-identity-in-settings.md) | Identity là tùy chọn có sẵn trong config (hanh chốt 18/12/2026) | `commentPrefix`, `commentFooter`, `commitTrailers`, `gitAuthor` có sẵn trong resource, mặc định rỗng. Phần implementation… |
 | [0007](0007-gate-extension-with-status-verb.md) | Gate là extension có sẵn, mặc định tắt; core có verb `status` (hanh chốt 18/12/2026) | gate được đóng gói sẵn, bật bằng một dòng config, mặc định tắt. Core thêm verb `status`. |
 | [0008](0008-injection-content-out-of-scope.md) | Injection ở mức nội dung nằm ngoài ranh giới bảo đảm; giới hạn thiệt hại bằng hai lớp như Pi (hanh chốt 18/12/2026) | không thêm cơ chế nào vào core. |
@@ -44,11 +54,8 @@ Chủ dự án vẫn có thể ghi một quyết định thành ADR dù chưa t�
 | [0010](0010-local-rules-bypass.md) | Thử luật local bằng cách bypass "luật chỉ từ default branch", chỉ ở run mode local | `pikawatch review --rules <file>` bọc forge reader, trả về file local thay cho file ở default branch. Shell chỉ cho flag này ở… |
 | [0011](0011-steward-in-0-1.md) | Steward có từ 0.1; core có verb để push commit (hanh chốt 21/12/2026) | Steward có sẵn, mặc định tắt. `push` chỉ lên source branch của MR. Scope và file nhạy cảm do config quyết, mặc định an toàn. |
 | [0012](0012-run-modes-and-agent-engines-in-0-1.md) | Bốn run mode, coding agent làm engine, hai loại credential ở 0.1 (hanh chốt 21/12/2026) | `local`, `watch`, `ci`, `webhook`; engine là coding agent trong worktree; API key và OAuth; ma trận là verification contract. |
-| [0013](0013-config-is-data.md) | Config chỉ là data (hanh chốt 21/12/2026) | config giữ path, tên, threshold. Muốn hành vi khác thì thay extension. |
-| [0014](0014-steward-suggests-by-default.md) | Steward mặc định chỉ tạo suggestion (hanh chốt 21/12/2026) | thay một phần ADR-11: Patch thành suggestion. Chỉ push khi CI của nhánh không nhận secret. |
 | [0015](0015-two-trust-levels.md) | Hai trust level (hanh chốt 21/12/2026) | luật của shell suy từ "operator" (`local`, `watch`) và "external event" (`ci`, `webhook`). |
 | [0016](0016-drop-defect-only.md) | Bỏ `defect-only` (hanh chốt 21/12/2026) | thay một phần ADR-8: danh sách cụm từ không phải lớp an toàn. |
-| [0017](0017-contract-tests-per-port.md) | Contract test theo port (hanh chốt 21/12/2026) | thay ma trận tổ hợp của ADR-12 bằng test suite cho từng port. |
 | [0018](0018-closed-verb-list.md) | Closed verb list (hanh chốt 21/12/2026) | `comment`, `resolve`, `status`, `push`. Thêm verb phải có ADR và số đo. |
 | [0019](0019-wider-finding-freeze-before-1-0.md) | Mở rộng Finding, freeze trước 1.0 (hanh chốt 21/12/2026) | thay ADR-5: thêm `range`, `scope`, evidence từ file ở head. |
 | [0020](0020-extensions-are-trusted-code.md) | Extension là code được tin như bản cài (hanh chốt 21/12/2026) | chỉ operator cài, không nạp từ repo đang được review. Verb list không phải security boundary. Token scope do operator chọn. |
@@ -75,8 +82,13 @@ Chủ dự án vẫn có thể ghi một quyết định thành ADR dù chưa t�
 | [0041](0041-creative-features-51-60.md) | Thêm 10 tính năng sáng tạo, số 51–60 (hanh chốt 21/12/2026) | 0.1: phản biện trước khi đăng, transcript HTML. 0.2: tái hiện lỗi bằng test, mutation, calibration, preview luật, rút luật từ review cũ, lỗi cũ quay lại. 0.3: xung đột giữa MR, attestation in-toto. |
 | [0042](0042-feature-stages-and-rollback.md) | Feature gate và mục Rollback trong ADR (hanh chốt 21/12/2026) | Tính năng mới vào ở `experimental`, tắt mặc định; lên `stable` cần stabilization report. ADR mới có mục Rollback. |
 | [0043](0043-autonomy-mode.md) | Chế độ autonomy: tự push, approve, merge sau các cổng máy (hanh chốt 21/12/2026) | `autonomy.level`, mặc định `off`, chỉ ở config operator. Ba verb mới chạy sau 6 cổng, gồm phản biện của engine thứ hai; fail closed. Đổi T5, N3, I12, thêm I14. |
-| [0044](0044-autonomous-repo-process.md) | Repo này do swarm agent phát triển, không cần người duyệt (hanh chốt 21/12/2026) | Trailer nguồn gốc thay DCO cho agent. Bốn cổng máy: `docs-check`, review agent, engine thứ hai, auto-merge. Mục có mã sửa được khi hai engine cùng đồng ý. |
-| [0045](0045-swarm-human-role-and-escalation.md) | Chỗ đứng của con người trong swarm (hanh chốt 21/12/2026) | File cổng cần owner duyệt qua `CODEOWNERS`. Agent dùng GitHub App riêng. Escalation bằng issue có mức độ, tự nâng mức. Circuit breaker theo số revert. `AGENTS.md` là bản đồ ngắn, kế hoạch trong `docs/plans/`, agent dọn rác định kỳ. |
-| [0046](0046-record-d8-and-p6.md) | Ghi nhận D8 thu hẹp và P6 mới (hanh chốt 21/12/2026) | D8 chỉ cam kết phần core ghi được; phần engine ghi theo mức engine báo. P6 đến từ R16 của bản audit Pi. Không đổi nội dung macro. |
+
+## Đã bị thay
+
+| ADR | Tên | Quyết định |
+|---|---|---|
+| [0005](0005-freeze-finding-contract.md) | Freeze Finding contract tối thiểu ở 0.1 (hanh chốt 18/12/2026) | ở 0.1 chỉ freeze `path`, `line`, `body`, `evidence`, `ext`. Mọi field khác vào `ext`. |
+| [0013](0013-config-is-data.md) | Config chỉ là data (hanh chốt 21/12/2026) | config giữ path, tên, threshold. Muốn hành vi khác thì thay extension. |
+| [0014](0014-steward-suggests-by-default.md) | Steward mặc định chỉ tạo suggestion (hanh chốt 21/12/2026) | thay một phần ADR-11: Patch thành suggestion. Chỉ push khi CI của nhánh không nhận secret. |
 
 Thước đo Pi (R1–R9) và quote nguồn ở [`../strategy/pi-audit-report.md`](../strategy/pi-audit-report.md) mục 1.

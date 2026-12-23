@@ -7,7 +7,7 @@ pikawatch is pre-alpha and documentation-only. Issues and documentation fixes ar
 1. Read [AGENTS.md](AGENTS.md): the doc rules and the "Macro check" apply to humans too.
 2. Name the principle codes your change serves (`C`, `P`, `D`, `T`, `N`, `I` in [macro.md](docs/strategy/macro.md)). The pull request template asks for them.
 3. Check that relative links and anchors resolve.
-4. ADRs are append-only. A changed decision needs a new ADR that points at the old one. [docs/adr/README.md](docs/adr/README.md) says when an ADR is required. New ADRs end with a Rollback section ([ADR-42](docs/adr/0042-feature-stages-and-rollback.md)).
+4. ADRs are append-only and record product direction only. A changed decision needs a new ADR that points at the old one. [docs/adr/README.md](docs/adr/README.md) says when an ADR is required and where other decisions go. New ADRs end with a Rollback section ([ADR-42](docs/adr/0042-feature-stages-and-rollback.md)).
 5. Add a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) for user-visible changes.
 6. End every commit with provenance trailers (agents) or a `Signed-off-by` line (outside people). See below.
 
@@ -21,7 +21,7 @@ A new feature enters at stage `experimental`, off by default, behind `features.<
 
 ## Who writes this repository
 
-This repository is developed by agents that the owner runs, without a human in the loop ([ADR-44](docs/adr/0044-autonomous-repo-process.md)). The owner states once, here, that these agents act on the owner's behalf. The owner's intent is the coded principles in [macro.md](docs/strategy/macro.md); the gates below hold the agents to it.
+This repository is developed by agents that the owner runs, without a human in the loop. The owner states once, here, that these agents act on the owner's behalf. The owner's intent is the coded principles in [macro.md](docs/strategy/macro.md); the gates below hold the agents to it. A session that runs with the owner's own account counts as the owner's own work. The repository process these agents follow lived in two removed ADRs until 23/12/2026; those texts stay at `https://github.com/hanh9898/pikawatch/tree/e9b5a3b/docs/adr`.
 
 ### Provenance trailers (agents)
 
@@ -46,9 +46,9 @@ A pull request merges by itself when all required checks pass and the branch is 
 
 A change to a coded item or a stabilization report merges only when `review` and `cross-engine` both pass. It still needs a new ADR.
 
-Gate files (`.github/`, `scripts/`, `AGENTS.md`, `CLAUDE.md`) also need the owner's approval through `CODEOWNERS` ([ADR-45](docs/adr/0045-swarm-human-role-and-escalation.md)). The swarm cannot loosen its own gates.
+Gate files (`.github/`, `scripts/`, `AGENTS.md`, `CLAUDE.md`) also need the owner's approval through `CODEOWNERS`. The swarm cannot loosen its own gates. The owner merges a gate-file pull request with admin rights.
 
-Open pull requests as ready for review, not as drafts, and turn on auto-merge. Fork pull requests get no secrets, so their checks fail and they wait for the owner.
+Open pull requests as ready for review, not as drafts, and turn on auto-merge. Fork pull requests get no secrets, so their checks fail and they wait for the owner. A `pull_request` workflow runs the workflow file of the pull request itself, so anyone who can push a branch here can read the repository secrets before anyone approves.
 
 ### Where the owner stands
 
@@ -58,7 +58,7 @@ The owner does not review every change. The owner:
 - reopens the circuit breaker;
 - handles fork pull requests.
 
-Agents push and open pull requests as the owner's GitHub App, not as the owner's account. GitHub does not let the author of a pull request approve it, so this keeps the owner's approval meaningful.
+Agents push and open pull requests as the owner's GitHub App, not as the owner's account. GitHub does not let the author of a pull request approve it, so this keeps the owner's approval meaningful. A session that pushes and opens pull requests with the owner's account is counted as the owner's own work.
 
 ### Escalation and the circuit breaker
 
@@ -88,8 +88,10 @@ The owner sets these once; files cannot:
   - branches must be up to date;
   - pull requests required, with 0 approvals and "Require review from Code Owners" on;
 - create a GitHub App for the agents, install it on this repository, and run the swarm with its token;
-- set the repository variable `SWARM_BOT_LOGINS` to that App's bot login (for example `my-swarm[bot]`), so the `review` check accepts its pull requests. Never use `*`;
+- set the repository variable `SWARM_BOT_LOGINS` to `*`, so the `review` check accepts pull requests from any bot. Fork pull requests are refused first, so only bots that can push a branch here reach it; installing an App with write access is therefore a trust decision. Never set `allowed_bots` in `claude.yml`, which anyone's App can trigger with a comment. To narrow it, name the bots, or delete the variable to allow none;
 - add the secret `SECOND_ENGINE_API_KEY` and the variable `SECOND_ENGINE_MODEL` (a Pi model as `provider/id`, from a provider other than Anthropic).
+
+To turn a gate off: turn off auto-merge, turn off "Require review from Code Owners" in the ruleset, disable the `escalation` and `gardener` workflows, and set `breaker.maxReverts` to `0` in `.github/swarm.json`.
 
 ## Outside contributors
 

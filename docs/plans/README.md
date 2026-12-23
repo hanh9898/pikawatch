@@ -1,6 +1,6 @@
 # Kế hoạch cho việc nhiều bước
 
-Agent không nhớ gì giữa các session. Việc nào cần nhiều PR thì ghi kế hoạch vào đây, để agent sau đọc tiếp ([ADR-45](../adr/0045-swarm-human-role-and-escalation.md)).
+Agent không nhớ gì giữa các session. Việc nào cần nhiều PR thì ghi kế hoạch vào đây, để agent sau đọc tiếp ([CONTRIBUTING.md](../../CONTRIBUTING.md#plans-and-drift)).
 
 ## Cấu trúc
 

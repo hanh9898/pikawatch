@@ -18,6 +18,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- ADRs record product direction only: the contract-test, repository-process and record ADRs are removed and their rules live in `micro.md`, `CONTRIBUTING.md` and `macro.md`. `AGENTS.md` restores the Rules, Swarm workflow and Macro check sections the review agent reads, and `SWARM_BOT_LOGINS` may now be `*` because fork pull requests are refused first.
+
 - ADR-13 to ADR-19 record the macro review decisions: configuration is data only; Steward suggests by default and pushes only when branch CI gets no secrets; shell rules follow two trust levels; `defect-only` is dropped; contract tests per port replace the test matrix; the forge writer's verb list is closed; Finding gains `range`, `scope` and head-file evidence and freezes before 1.0.
 - `macro.md` keeps principles only: version notes, decision lists and the trade-off location column are removed; architecture moves to `docs/reference/architecture.md`; Pi principles R10, R11 and R16 are added.
 - `micro.md` is the single home of contract fields; it gains CI log and assigned-MR reads, forge capability flags, the rule merge order, the trust-level table and an engine version check.

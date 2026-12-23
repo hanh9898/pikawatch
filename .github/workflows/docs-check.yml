@@ -1,6 +1,6 @@
 name: docs-check
 
-# Machine gate for documentation (ADR-44, ADR-45). Required check: docs-check.
+# Machine gate for documentation (CONTRIBUTING.md). Required check: docs-check.
 
 on:
   pull_request:
