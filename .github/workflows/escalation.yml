@@ -1,6 +1,6 @@
 name: escalation
 
-# Re-raises escalations nobody acknowledged (ADR-45): medium -> high -> critical.
+# Re-raises escalations nobody acknowledged (CONTRIBUTING.md): medium -> high -> critical.
 # An open severity:critical escalation makes docs-check fail, which pauses every merge.
 # Not a required check.
 
@@ -47,7 +47,7 @@ jobs:
             gh api -X DELETE "repos/${REPO}/issues/${number}/labels/${severity}" >/dev/null 2>&1 || true
             gh api "repos/${REPO}/issues/${number}/labels" -f "labels[]=${next}" >/dev/null
             mention=""; [ -z "$owner" ] || mention="@${owner} "
-            gh api "repos/${REPO}/issues/${number}/comments" -f body="${mention}Nobody acknowledged this escalation for ${hours} hours, so it is now ${next}. Add the ack label to stop raising it. An open severity:critical escalation pauses every merge until it is closed (ADR-45)." >/dev/null
+            gh api "repos/${REPO}/issues/${number}/comments" -f body="${mention}Nobody acknowledged this escalation for ${hours} hours, so it is now ${next}. Add the ack label to stop raising it. An open severity:critical escalation pauses every merge until it is closed (CONTRIBUTING.md)." >/dev/null
             echo "#${number}: ${severity} -> ${next}"
             # A critical escalation pauses merges: re-run docs-check on open pull requests.
             if [ "$next" = severity:critical ]; then

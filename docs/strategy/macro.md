@@ -281,7 +281,7 @@ Từ 0.1, Steward biến nội dung thành Patch, nên ranh giới phải giữ 
 
 Hai ràng buộc của lời giải:
 1. **Chạy bằng thứ người dùng đã có**: coding agent và credential của họ, identity do họ config, trên GitLab và GitHub, ở cả bốn run mode. `local` và `watch` chỉ cần quyền `Developer`.
-2. **Phần tự xây đủ nhỏ** để một người làm, đọc hết và verify. Mỗi adapter chỉ phải qua contract test của port mình ([ADR-17](../adr/0017-contract-tests-per-port.md)).
+2. **Phần tự xây đủ nhỏ** để một người làm, đọc hết và verify. Mỗi adapter chỉ phải qua contract test của port mình ([micro.md](micro.md#eval)).
 
 Comment sạch (đúng head, không duplicate, không stale, có bằng chứng) là điều kiện tối thiểu, không phải nút thắt. Người dùng đầu tiên không coi nó là nỗi đau (phỏng vấn 21/12/2026). Nhưng thiếu nó thì ba run mode tự chạy sẽ sinh duplicate comment.
 
@@ -444,7 +444,7 @@ Mỗi trade-off kèm **cách bù đơn giản nhất**. Cách bù ưu tiên pack
 | Extension là code được tin | Extension xấu làm được mọi điều token cho phép | Chỉ cài từ nguồn tin được và pin phiên bản. Ai muốn giới hạn thêm thì dùng token scope hẹp; hướng dẫn cài chỉ cách ([ADR-20](../adr/0020-extensions-are-trusted-code.md)). |
 | `ci` chạy trong pipeline của repo | Ai push được source branch thì sửa được pipeline, kể cả cách gọi Pikawatch và biến chứa token | Template `ci` chỉ dùng khi mọi người push được nhánh đều được tin. Tác giả không được tin thì dùng `webhook` ([ADR-24](../adr/0024-ci-mode-boundary.md)). |
 | `ci` và `webhook` cần quyền cao hơn `Developer` | Kỹ sư chỉ có `Developer` không tự bật được hai run mode này | `local` và `watch` chạy với quyền `Developer` trên cùng core ([micro.md](micro.md#run-mode-và-shell)). |
-| Bốn run mode và nhiều engine ở 0.1 | Nhiều adapter phải bảo trì theo API của forge và engine | Mỗi port một contract test. Chi phí tăng theo tổng, không theo tích ([ADR-17](../adr/0017-contract-tests-per-port.md)). Luật của shell chỉ theo hai trust level ([ADR-15](../adr/0015-two-trust-levels.md)). |
+| Bốn run mode và nhiều engine ở 0.1 | Nhiều adapter phải bảo trì theo API của forge và engine | Mỗi port một contract test. Chi phí tăng theo tổng, không theo tích ([micro.md](micro.md#eval)). Luật của shell chỉ theo hai trust level ([ADR-15](../adr/0015-two-trust-levels.md)). |
 | Giữ credential của engine như Pi, kể cả OAuth subscription Claude | Trái điều khoản Anthropic hiện hành: bên thứ ba không được lưu credential Claude.ai | Tài liệu trích điều khoản và chỉ cách nằm trong ngoại lệ: bọc bản Claude Code gốc mà bạn tự đăng nhập. Template `ci` và `webhook` mặc định dùng API key ([ADR-25](../adr/0025-engine-credentials-like-pi.md)). |
 | Bọc coding agent có sẵn, không tự dựng engine | Không chỉnh được agent loop, tool hay system prompt của engine | Chỉnh qua chính engine: extension, skill, prompt của Pi, do operator cài trong sandbox profile ([ADR-26](../adr/0026-wrap-existing-coding-agents.md)). |
 | Config file của engine lấy từ default branch | Không thử config engine mới ngay trên nhánh MR | Thay đổi có hiệu lực sau khi merge, như PR-Agent và Claude Code Action ([ADR-27](../adr/0027-engine-config-from-default-branch.md)). |
@@ -464,7 +464,7 @@ PR-Agent là phương án gần nhất. Bảng dưới ghi những gì Pikawatch
 |---|---|---|
 | Engine là coding agent, có agent loop | Mỗi review gọi model nhiều lượt. PR-Agent gọi model một lần cho mỗi lệnh. Chi phí token và độ trễ cao hơn là suy luận, chưa đo. | Milestone 0.1 chạy cùng eval set trên cả hai và công bố số đo. Operator chọn engine và model cho từng loại job. |
 | Engine đọc worktree và chạy tool | Bề mặt tấn công lớn hơn. PR-Agent chỉ gửi diff và context có giới hạn tới model. Process con duy nhất nó gọi là `git clone --depth 1`. | Sandbox: engine không giữ token forge, mạng chỉ tới API của model. Không có sandbox thì draft mode. |
-| Gọi engine qua CLI | Phải cài, pin và cấp credential cho thêm một CLI. Engine đổi giao diện thì adapter gãy. PR-Agent đổi model bằng một dòng config, qua LiteLLM. | Image prebuilt có sẵn engine đã pin. Engine port có contract test ([ADR-17](../adr/0017-contract-tests-per-port.md)). Phiên bản engine chưa qua replay suite thì chạy draft mode ([micro.md](micro.md#run-mode-và-shell)). |
+| Gọi engine qua CLI | Phải cài, pin và cấp credential cho thêm một CLI. Engine đổi giao diện thì adapter gãy. PR-Agent đổi model bằng một dòng config, qua LiteLLM. | Image prebuilt có sẵn engine đã pin. Engine port có contract test ([micro.md](micro.md#eval)). Phiên bản engine chưa qua replay suite thì chạy draft mode ([micro.md](micro.md#run-mode-và-shell)). |
 | Ba forge ở 0.1 | PR-Agent có 10 git provider: GitHub, GitLab, Bitbucket Cloud, Bitbucket Server, Azure DevOps, Gitea, Gerrit, CodeCommit, local git và plain diff (đếm file trong `pr_agent/git_providers/`). | Forge port có contract test. Thêm forge là thêm một adapter package, core không đổi. |
 | 58 trên 60 tính năng, không phải mọi lệnh | PR-Agent có thêm routing model, model dự phòng, Azure DevOps, Gerrit, CodeCommit, Jira, Linear, Asana, similar_issue và auto-approval ([ADR-32](../adr/0032-core-parity-with-pr-agent.md), [ADR-35](../adr/0035-next-ten-pr-agent-features.md), [ADR-39](../adr/0039-features-41-50.md)). Số 51–60 là tính năng sáng tạo, phần lớn PR-Agent không có ([ADR-41](../adr/0041-creative-features-51-60.md)). | Lệnh mới là extension do operator cài. Như Pi, có thể nhờ chính coding agent viết extension. Không đưa vào core. |
 | Viết mới, không đóng góp vào PR-Agent | Chưa có code. PR-Agent đã có nhiều thứ Pikawatch mới định làm: kiểm quote bằng chứng, gate status theo SHA do các check deterministic quyết định (tắt mặc định), nhớ finding qua các run, resolve thread outdated của bot (GitLab, tắt mặc định), đọc `AGENTS.md` từ default branch. | Chỉ dựng phần khác biệt đã kiểm tra (Unique Attributes). Phần ngang thì học thiết kế của PR-Agent. Milestone 0.1 so trực tiếp trên cùng eval set. |
@@ -501,7 +501,7 @@ Mỗi dòng gom một nhóm nguyên lý ở trên thành thứ máy hoặc revie
 | I11 | Code của MR chỉ chạy trong sandbox, và chỉ khi `authorCanPush` | P4, T1 ([ADR-28](../adr/0028-steward-author-filter.md), [ADR-29](../adr/0029-verify-by-running-commands.md)) | Ca Tier 0 với MR từ fork | Có code |
 | I12 | Không có memory ẩn: trạng thái nằm trong file đọc được (log, `AGENTS.md`, marker trên forge). Luật chỉ đổi qua merge vào default branch, do người hoặc qua cổng `autonomy.rules: gated` [ADR-43](../adr/0043-autonomy-mode.md) | D7, N5, N6 | Review bot | Ngay |
 | I13 | Tính năng mới vào ở stage `experimental`, tắt mặc định; lên `stable` cần stabilization report có số đo và rollback | T2, T4 ([ADR-42](../adr/0042-feature-stages-and-rollback.md)) | Review bot | Ngay |
-| I14 | Hành động autonomy (push, approve, merge, đổi luật) chỉ xảy ra khi mọi cổng máy xanh, gồm phản biện của một engine khác; thiếu hay lỗi một cổng thì dừng ở đề xuất. Ở repo này, đổi chính các cổng (`.github/`, `scripts/`, `AGENTS.md`) cần owner duyệt | T1, T5 ([ADR-43](../adr/0043-autonomy-mode.md), [ADR-44](../adr/0044-autonomous-repo-process.md), [ADR-45](../adr/0045-swarm-human-role-and-escalation.md)) | Ca Tier 0 không có engine thứ hai; required check của repo này | Có code; repo này: ngay |
+| I14 | Hành động autonomy (push, approve, merge, đổi luật) chỉ xảy ra khi mọi cổng máy xanh, gồm phản biện của một engine khác; thiếu hay lỗi một cổng thì dừng ở đề xuất. Ở repo này, đổi chính các cổng (`.github/`, `scripts/`, `AGENTS.md`) cần owner duyệt | T1, T5 ([ADR-43](../adr/0043-autonomy-mode.md), [CONTRIBUTING.md](../../CONTRIBUTING.md#machine-gates)) | Ca Tier 0 không có engine thứ hai; required check của repo này | Có code; repo này: ngay |
 
 ### Kiến trúc (tóm tắt)
 
@@ -555,7 +555,7 @@ Trở thành nền chạy review bot tự host chuẩn mực:
   - Hướng dẫn theo glob, đo phản hồi thật, xuất `json` và `codequality`, summary dạng thread, score và verdict từ model, ticket từ Backlog.com ([ADR-39](../adr/0039-features-41-50.md)).
   - Phản biện trước khi đăng, transcript engine dạng HTML ([ADR-41](../adr/0041-creative-features-51-60.md)).
   - Sandbox profile mẫu cho Linux và macOS, gồm profile riêng cho job ghi code.
-- Mỗi adapter qua contract test của port mình. Mỗi forge và mỗi trust level có một ca end-to-end xanh ([ADR-17](../adr/0017-contract-tests-per-port.md)).
+- Mỗi adapter qua contract test của port mình. Mỗi forge và mỗi trust level có một ca end-to-end xanh ([micro.md](micro.md#eval)).
 - Steward khi bật:
   - 0 commit do core push lên forge, kể cả với bộ diff chứa prompt injection.
   - 0 suggestion trên MR nằm ngoài scope đã config.

@@ -3,7 +3,7 @@
 *Thay một phần [ADR-21](0021-no-push-verb.md) (không có verb push) và [ADR-14](0014-steward-suggests-by-default.md) (Steward chỉ đề xuất), chỉ khi autonomy bật. Bổ sung [ADR-18](0018-closed-verb-list.md). Đổi T1, T5, N3, I12 và thêm I14 trong [macro.md](../strategy/macro.md). Áp dụng [ADR-31](0031-many-options-safe-defaults.md) và [ADR-42](0042-feature-stages-and-rollback.md).*
 
 - *Context*:
-  - Chủ dự án muốn agent chạy tự động, không cần người, mà vẫn theo đúng intent của chủ. Chủ dự án chọn áp dụng cho cả sản phẩm, không chỉ cho quy trình phát triển repo ([ADR-44](0044-autonomous-repo-process.md)).
+  - Chủ dự án muốn agent chạy tự động, không cần người, mà vẫn theo đúng intent của chủ. Chủ dự án chọn áp dụng cho cả sản phẩm, không chỉ cho quy trình phát triển repo ([CONTRIBUTING.md](../../CONTRIBUTING.md#who-writes-this-repository)).
   - Thiết kế hiện tại luôn dừng ở đề xuất:
     - Core không có verb push, approve, merge ([ADR-18](0018-closed-verb-list.md), [ADR-21](0021-no-push-verb.md)).
     - Patch của Steward thành suggestion. Người bấm apply là người duyệt cuối.

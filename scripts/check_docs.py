@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Machine gate for this documentation repository (ADR-44, ADR-45).
+"""Machine gate for this documentation repository (CONTRIBUTING.md).
 
 Checks:
 - relative links and anchors in Markdown files resolve;
@@ -77,7 +77,7 @@ def check_files(root, config):
         with open(agents, encoding="utf-8") as handle:
             count = sum(1 for _ in handle)
         if count > limit:
-            problems.append(f"AGENTS.md has {count} lines; keep it a map of at most {limit} (ADR-45)")
+            problems.append(f"AGENTS.md has {count} lines; keep it a map of at most {limit} (CONTRIBUTING.md)")
     completed = os.path.join(root, "docs", "plans", "completed")
     for plan, steps in plan_steps(completed).items():
         open_steps = [step.get("id") for step in steps if not step.get("done")]
@@ -225,7 +225,7 @@ def check_breaker(ref, config, base, head):
     return [
         f"circuit breaker open: {reverts} reverts in the last {scanned} merges of {ref} "
         f"(limit {limit}). Only revert pull requests merge until the owner sets breaker.resetAfter "
-        "in .github/swarm.json (ADR-45)"
+        "in .github/swarm.json (CONTRIBUTING.md)"
     ]
 
 
@@ -287,7 +287,7 @@ def check_pause():
         return [f"could not read escalations ({error}); failing closed"]
     numbers = [f"#{issue['number']}" for issue in issues if "pull_request" not in issue]
     if numbers:
-        return [f"swarm paused: open critical escalation {', '.join(numbers)}. The owner closes it to resume (ADR-45)"]
+        return [f"swarm paused: open critical escalation {', '.join(numbers)}. The owner closes it to resume (CONTRIBUTING.md)"]
     return []
 
 

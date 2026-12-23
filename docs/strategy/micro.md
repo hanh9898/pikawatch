@@ -209,7 +209,7 @@
   - Kho PR lịch sử, mutation trên diff.
   - Phân tích lỗi (open coding → axial coding) trên 30 trace đầu.
   - LLM chấm điểm đã được hiệu chuẩn, có lối thoát `"Unknown"`.
-- **Contract test theo port** ([ADR-17](../adr/0017-contract-tests-per-port.md)): mỗi port (`Trigger`, `Engine`, `Forge`) có một test suite chạy với fake. Mỗi adapter phải qua suite của port mình. Thêm một ca end-to-end thật cho mỗi forge và mỗi trust level.
+- **Contract test theo port**: mỗi port (`Trigger`, `Engine`, `Forge`) có một test suite chạy với fake. Mỗi adapter phải qua suite của port mình. Thêm một ca end-to-end thật cho mỗi forge và mỗi trust level.
 
 ## Forge đặc thù
 
