@@ -18,6 +18,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- The product code lives in `hanh9898/pikawatch-runtime`. `CONTRIBUTING.md`, `README.md`, `docs/index.md`, `llms.txt` and `macro.md` point there; `micro.md` records the 0.1 contract additions (reader methods, marker data, engine function, summary and failure comments, evidence normalization, default-on extensions, shared-login draft rule, option defaults) and the Finding v1 freeze. The 0.1 to 0.3 plan is in `docs/plans/active/runtime-0-1-to-0-3/`.
+
 - ADRs record product direction only: the contract-test, repository-process and record ADRs are removed and their rules live in `micro.md`, `CONTRIBUTING.md` and `macro.md`. `AGENTS.md` restores the Rules, Swarm workflow and Macro check sections the review agent reads, and `SWARM_BOT_LOGINS` may now be `*` because fork pull requests are refused first.
 
 - ADR-13 to ADR-19 record the macro review decisions: configuration is data only; Steward suggests by default and pushes only when branch CI gets no secrets; shell rules follow two trust levels; `defect-only` is dropped; contract tests per port replace the test matrix; the forge writer's verb list is closed; Finding gains `range`, `scope` and head-file evidence and freezes before 1.0.

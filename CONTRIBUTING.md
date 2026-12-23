@@ -1,6 +1,10 @@
 # Contributing
 
-pikawatch is pre-alpha and documentation-only. Issues and documentation fixes are welcome; open an issue before a large rewrite.
+pikawatch is pre-alpha. Issues and documentation fixes are welcome; open an issue before a large rewrite.
+
+## Where the code lives
+
+The product code lives in [hanh9898/pikawatch-runtime](https://github.com/hanh9898/pikawatch-runtime) as one npm package, `pikawatch`. This repository keeps the strategy, the ADRs and the plans. Escalation issues for both repositories are opened here.
 
 ## Before you open a pull request
 
