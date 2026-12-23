@@ -18,6 +18,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- The reference docs (architecture, model, system design) moved to `hanh9898/pikawatch-runtime`; this repository keeps strategy, ADRs and plans. The 0.1 to 0.3 plan is complete in `docs/plans/completed/runtime-0-1-to-0-3/`.
+
 - The product code lives in `hanh9898/pikawatch-runtime`. `CONTRIBUTING.md`, `README.md`, `docs/index.md`, `llms.txt` and `macro.md` point there; `micro.md` records the 0.1 contract additions (reader methods, marker data, engine function, summary and failure comments, evidence normalization, default-on extensions, shared-login draft rule, option defaults) and the Finding v1 freeze. The 0.1 to 0.3 plan is in `docs/plans/active/runtime-0-1-to-0-3/`.
 - Reference docs (architecture, model, system design) moved to the code repository; `AGENTS.md` and the pull request template link to them there.
 

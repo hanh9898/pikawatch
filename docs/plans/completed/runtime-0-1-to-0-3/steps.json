@@ -1,0 +1,49 @@
+{
+  "steps": [
+    {
+      "id": "p1",
+      "title": "D\u1ecdn ADR v\u00e0 ghi v\u1ecb tr\u00ed code \u1edf DOCS",
+      "done": true
+    },
+    {
+      "id": "p2",
+      "title": "T\u1ea1o repo code v\u00e0 c\u1ed5ng m\u00e1y",
+      "done": true
+    },
+    {
+      "id": "p3",
+      "title": "Schema v\u00e0 core",
+      "done": true
+    },
+    {
+      "id": "p4",
+      "title": "Adapter v\u00e0 sandbox",
+      "done": true
+    },
+    {
+      "id": "p5",
+      "title": "Shell v\u00e0 extension 0.1",
+      "done": true
+    },
+    {
+      "id": "p6",
+      "title": "\u0110o 0.1",
+      "done": true
+    },
+    {
+      "id": "p7",
+      "title": "Milestone 0.2",
+      "done": true
+    },
+    {
+      "id": "p8",
+      "title": "Milestone 0.3",
+      "done": true
+    },
+    {
+      "id": "p9",
+      "title": "Chuy\u1ec3n t\u00e0i li\u1ec7u tham chi\u1ebfu",
+      "done": true
+    }
+  ]
+}

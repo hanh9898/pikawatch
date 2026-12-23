@@ -19,7 +19,7 @@ The product code lives in [hanh9898/pikawatch-runtime](https://github.com/hanh98
 
 A new feature enters at stage `experimental`, off by default, behind `features.<name>` ([ADR-42](docs/adr/0042-feature-stages-and-rollback.md)):
 
-1. Check the Pi-spirit test in [system-design.md](docs/reference/system-design.md#8-phép-thử-tinh-thần-pi-cho-tính-năng-mới). Prefer a resource or an extension to a core change.
+1. Check the Pi-spirit test in [system-design.md](https://github.com/hanh9898/pikawatch-runtime/blob/main/docs/reference/system-design.md#8-phép-thử-tinh-thần-pi-cho-tính-năng-mới). Prefer a resource or an extension to a core change.
 2. Say how to turn the feature off, and how to undo what it wrote to the forge.
 3. To move a feature to `stable`, open a pull request with a stabilization report: decisions and deviations from its ADR, measurements, a tried rollback, docs and contract tests. The `review` and `cross-engine` gates approve it.
 
